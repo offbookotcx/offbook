@@ -1,0 +1,61 @@
+"use client";
+
+import { useState } from "react";
+import { getBuiltinLogoURI, normalizeLogoUrl } from "@/lib/tokens";
+
+interface TokenAvatarProps {
+  symbol: string;
+  address?: string;
+  logoURI?: string | null;
+  size?: "xs" | "sm" | "md" | "lg";
+  className?: string;
+}
+
+const SIZE_CLASSES: Record<NonNullable<TokenAvatarProps["size"]>, string> = {
+  xs: "h-4 w-4 text-[8px]",
+  sm: "h-5 w-5 text-[9px]",
+  md: "h-7 w-7 text-[11px]",
+  lg: "h-9 w-9 text-xs",
+};
+
+export function TokenAvatar({
+  symbol,
+  address,
+  logoURI,
+  size = "md",
+  className = "",
+}: TokenAvatarProps) {
+  const [failed, setFailed] = useState(false);
+
+  const resolvedSrc =
+    normalizeLogoUrl(logoURI) ??
+    (address ? getBuiltinLogoURI(address) : null);
+
+  const initials = (symbol || "?")
+    .replace(/[^a-zA-Z0-9]/g, "")
+    .slice(0, 2)
+    .toUpperCase() || "?";
+
+  if (!resolvedSrc || failed) {
+    return (
+      <span
+        aria-hidden="true"
+        className={`inline-flex shrink-0 items-center justify-center rounded-full bg-gradient-to-br from-[#F3E8FF] to-[#FCE7F3] font-display font-bold tracking-tight text-[#6D28D9] ring-1 ring-[#7C3AED]/20 ${SIZE_CLASSES[size]} ${className}`}
+      >
+        {initials}
+      </span>
+    );
+  }
+
+  return (
+    // eslint-disable-next-line @next/next/no-img-element
+    <img
+      src={resolvedSrc}
+      alt={`${symbol} logo`}
+      loading="lazy"
+      decoding="async"
+      onError={() => setFailed(true)}
+      className={`shrink-0 rounded-full bg-white object-cover ring-1 ring-black/10 ${SIZE_CLASSES[size]} ${className}`}
+    />
+  );
+}
