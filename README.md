@@ -11,7 +11,8 @@
 <p align="center">
   <a href="https://www.offbookotc.xyz"><strong>Live App</strong></a> ·
   <a href="https://x.com/offbook_xlayer"><strong>X (@offbook_xlayer)</strong></a> ·
-  <a href="https://www.oklink.com/xlayer/address/0xb87419eAf34e71027377553c4733f80bDf9b198C"><strong>Verified Escrow (OKLink)</strong></a>
+  <a href="https://www.oklink.com/xlayer/address/0xb87419eAf34e71027377553c4733f80bDf9b198C"><strong>Verified Escrow (OKLink)</strong></a> ·
+  <a href="security-scan/README.md"><strong>Security Scan</strong></a>
 </p>
 
 ---
@@ -46,6 +47,15 @@ Every dollar of escrowed liquidity is governed strictly by the immutable bytecod
 - **Immutable `0.50%` Fee Cap:** `FEE_BPS = 50` (`0.50%`) is a compile-time `constant`. Creating an offer is `0%` fee, cancelling is `0%` fee, and fees apply only to settled quote volume. The sole privileged role (`feeRecipient`, rotated via 2-step `proposeFeeRecipient` → `acceptFeeRecipient`) can only change where the `0.50%` settlement fee is routed.
 - **Atomic Delivery-vs-Payment (DvP) Settlement:** `fillOffer` and `fillOfferQuantum` are protected by OpenZeppelin `ReentrancyGuard`, use balance-delta accounting for fee-on-transfer token safety, and use `Math.mulDiv(..., Math.Rounding.Ceil)` so partial fills never round down to zero.
 - **On-Chain ML-DSA-65 Quantum Guard:** When enabled via `createOfferQuantum`, every fill must pass `verifyMlDsa65` against X Layer's native precompile (`1,952`-byte public key, `3,309`-byte signature) over a domain-separated `QUANTUM_FILL_TYPEHASH` digest bound to `chainId`, `escrow`, `offerId`, `signedTaker`, `maxFillAmount`, single-use `nonce`, and `sigDeadline`.
+
+### Automated Security Scan
+
+Static analysis and test results for commit `81939fa` (`BlockDeskEscrowPQ.sol` and `BlockDeskEscrow.sol`) are published in [`security-scan/`](security-scan/README.md):
+
+- **Foundry (`forge test`):** `36/36` passing (`21` PQ + `15` v1, including fuzz solvency invariants) — [`forge-test.txt`](security-scan/forge-test.txt)
+- **Slither `0.11.6` & Aderyn `0.6.8`:** Full raw outputs and finding-by-finding triage (`0` confirmed escrow issues) — [`README.md`](security-scan/README.md) · [`slither.txt`](security-scan/slither.txt) · [`aderyn-report.md`](security-scan/aderyn-report.md)
+
+*(Automated static analysis of public source — not a third-party audit.)*
 
 ### Independently Verify On-Chain Bytecode
 
