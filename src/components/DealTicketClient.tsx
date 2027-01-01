@@ -1431,21 +1431,28 @@ export function DealTicketClient({
                     <th className="px-5 py-2.5 text-right">Quote Paid</th>
                     <th className="px-5 py-2.5 text-right">Fee</th>
                     <th className="px-5 py-2.5 text-right">Verification</th>
-                    <th className="px-5 py-2.5 text-right">Tx</th>
+                    <th className="px-5 py-2.5 text-right">Settlement</th>
                   </tr>
                 </thead>
                 <tbody className="divide-y divide-white/[0.06]">
-                  {detail.settlements.map((s) => (
-                    <tr key={s.txHash} className="hover:bg-[#7C3AED]/10">
+                  {detail.settlements.map((s, idx) => (
+                    <tr
+                      key={`${s.txHash ?? s.source ?? "state"}-${s.offerId}-${idx}`}
+                      className="hover:bg-[#7C3AED]/10"
+                    >
                       <td className="px-5 py-3 text-[#B5B0CC]">
-                        <a
-                          href={explorerAddressUrl(s.taker)}
-                          target="_blank"
-                          rel="noopener noreferrer"
-                          className="hover:text-[#C4B5FD]"
-                        >
-                          {truncateAddress(s.taker)} ↗
-                        </a>
+                        {s.taker ? (
+                          <a
+                            href={explorerAddressUrl(s.taker)}
+                            target="_blank"
+                            rel="noopener noreferrer"
+                            className="hover:text-[#C4B5FD]"
+                          >
+                            {truncateAddress(s.taker)} ↗
+                          </a>
+                        ) : (
+                          <span className="text-[#9790B8]">Public Taker</span>
+                        )}
                       </td>
                       <td className="px-5 py-3 text-right text-[#F4F3FA]">
                         {formatTokenAmount(s.fillSellAmount, s.sellDecimals)}{" "}
@@ -1467,14 +1474,38 @@ export function DealTicketClient({
                         )}
                       </td>
                       <td className="px-5 py-3 text-right">
-                        <a
-                          href={explorerTxUrl(s.txHash)}
-                          target="_blank"
-                          rel="noopener noreferrer"
-                          className="font-semibold text-[#C4B5FD] hover:underline"
-                        >
-                          {truncateAddress(s.txHash, 6, 4)} ↗
-                        </a>
+                        {s.txHash ? (
+                          <a
+                            href={explorerTxUrl(s.txHash)}
+                            target="_blank"
+                            rel="noopener noreferrer"
+                            className="font-semibold text-[#C4B5FD] hover:underline"
+                          >
+                            {truncateAddress(s.txHash, 6, 4)} ↗
+                          </a>
+                        ) : (
+                          <div className="flex flex-wrap items-center justify-end gap-2">
+                            <span
+                              className={`rounded-full border px-2 py-0.5 text-[10px] font-semibold ${
+                                s.isFullFill === false
+                                  ? "border-[#A78BFA]/40 bg-[#7C3AED]/20 text-[#DDD6FE]"
+                                  : "border-[#34D399]/35 bg-[#10B981]/15 text-[#6EE7B7]"
+                              }`}
+                            >
+                              {s.isFullFill === false
+                                ? "Partial Fill"
+                                : "On-Chain Settled"}
+                            </span>
+                            <a
+                              href={explorerAddressUrl(ESCROW_ADDRESS)}
+                              target="_blank"
+                              rel="noopener noreferrer"
+                              className="font-semibold text-[#C4B5FD] hover:underline"
+                            >
+                              Escrow ↗
+                            </a>
+                          </div>
+                        )}
                       </td>
                     </tr>
                   ))}

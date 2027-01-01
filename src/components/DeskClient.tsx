@@ -870,32 +870,45 @@ export function DeskClient({
                             <th className="px-5 py-3 text-right">
                               Fee (0.50%)
                             </th>
-                            <th className="px-5 py-3 text-right">Tx</th>
+                            <th className="px-5 py-3 text-right">
+                              Settlement / Link
+                            </th>
                           </tr>
                         </thead>
                         <tbody className="divide-y divide-white/[0.07]">
-                          {desk.settlements.map((s) => (
+                          {desk.settlements.map((s, idx) => (
                             <tr
-                              key={`${s.txHash}-${s.offerId}`}
+                              key={`${s.txHash ?? s.source ?? "state"}-${s.offerId}-${idx}`}
                               className="hover:bg-[#7C3AED]/10"
                             >
                               <td className="px-5 py-3.5 font-semibold text-[#F6F5FC]">
-                                <Link
-                                  href={`/deal/${s.offerId}`}
-                                  className="hover:text-[#C4B5FD]"
-                                >
-                                  #{s.offerId}
-                                </Link>
+                                <div className="flex flex-wrap items-center gap-1.5">
+                                  <Link
+                                    href={`/deal/${s.offerId}`}
+                                    className="hover:text-[#C4B5FD]"
+                                  >
+                                    Deal #{s.offerId}
+                                  </Link>
+                                  {s.isQuantumVerified ? (
+                                    <QuantumBadge compact />
+                                  ) : null}
+                                </div>
                               </td>
                               <td className="px-5 py-3.5 text-[#C4BFE0]">
-                                <a
-                                  href={explorerAddressUrl(s.taker)}
-                                  target="_blank"
-                                  rel="noopener noreferrer"
-                                  className="hover:text-[#C4B5FD]"
-                                >
-                                  {truncateAddress(s.taker)} ↗
-                                </a>
+                                {s.taker ? (
+                                  <a
+                                    href={explorerAddressUrl(s.taker)}
+                                    target="_blank"
+                                    rel="noopener noreferrer"
+                                    className="hover:text-[#C4B5FD]"
+                                  >
+                                    {truncateAddress(s.taker)} ↗
+                                  </a>
+                                ) : (
+                                  <span className="text-[#9790B8]">
+                                    Public Taker
+                                  </span>
+                                )}
                               </td>
                               <td className="px-5 py-3.5 text-right text-[#F6F5FC]">
                                 {formatTokenAmount(
@@ -913,14 +926,54 @@ export function DeskClient({
                                 {s.buySymbol}
                               </td>
                               <td className="px-5 py-3.5 text-right">
-                                <a
-                                  href={explorerTxUrl(s.txHash)}
-                                  target="_blank"
-                                  rel="noopener noreferrer"
-                                  className="font-semibold text-[#C4B5FD] hover:underline"
-                                >
-                                  {truncateAddress(s.txHash, 6, 4)} ↗
-                                </a>
+                                <div className="flex flex-wrap items-center justify-end gap-2">
+                                  {s.txHash ? (
+                                    <>
+                                      <a
+                                        href={explorerTxUrl(s.txHash)}
+                                        target="_blank"
+                                        rel="noopener noreferrer"
+                                        className="font-semibold text-[#C4B5FD] hover:underline"
+                                      >
+                                        OKLink Tx ↗
+                                      </a>
+                                      <Link
+                                        href={`/deal/${s.offerId}`}
+                                        className="btn-secondary px-2.5 py-1 text-[10.5px]"
+                                      >
+                                        View Deal ↗
+                                      </Link>
+                                    </>
+                                  ) : (
+                                    <>
+                                      <span
+                                        className={`rounded-full border px-2 py-0.5 text-[10px] font-semibold ${
+                                          s.isFullFill === false
+                                            ? "border-[#A78BFA]/40 bg-[#7C3AED]/20 text-[#DDD6FE]"
+                                            : "border-[#34D399]/35 bg-[#10B981]/15 text-[#6EE7B7]"
+                                        }`}
+                                      >
+                                        {s.isFullFill === false
+                                          ? "Partial Fill"
+                                          : "On-Chain Settled"}
+                                      </span>
+                                      <a
+                                        href={explorerAddressUrl(ESCROW_ADDRESS)}
+                                        target="_blank"
+                                        rel="noopener noreferrer"
+                                        className="text-[11px] font-semibold text-[#B0A8D4] hover:text-white hover:underline"
+                                      >
+                                        Escrow ↗
+                                      </a>
+                                      <Link
+                                        href={`/deal/${s.offerId}`}
+                                        className="btn-secondary px-2.5 py-1 text-[10.5px]"
+                                      >
+                                        Deal #{s.offerId} ↗
+                                      </Link>
+                                    </>
+                                  )}
+                                </div>
                               </td>
                             </tr>
                           ))}

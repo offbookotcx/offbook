@@ -60,7 +60,7 @@ import { TokenAvatar } from "./TokenAvatar";
 import { WalletModal } from "./WalletModal";
 
 type PricePreset = "-10" | "-5" | "-2" | "0" | "custom";
-type ExpiryPreset = "6h" | "24h" | "7d";
+type ExpiryPreset = "6h" | "24h" | "7d" | "30d";
 
 interface ResolvedTokenState {
   meta: TokenMeta;
@@ -93,6 +93,7 @@ const EXPIRY_SECONDS: Record<ExpiryPreset, number> = {
   "6h": 6 * 3600,
   "24h": 24 * 3600,
   "7d": 7 * 86_400,
+  "30d": 30 * 86_400,
 };
 
 const PRICE_PRESETS: Array<{
@@ -1407,12 +1408,12 @@ export function HeroSwapStage({
             </button>
 
             <div className="flex items-center gap-1">
-              {(["6h", "24h", "7d"] as const).map((exp) => (
+              {(["6h", "24h", "7d", "30d"] as const).map((exp) => (
                 <button
                   key={exp}
                   type="button"
                   onClick={() => setExpiryPreset(exp)}
-                  className={`cursor-pointer rounded-full border px-2 py-0.5 font-mono text-[10px] font-semibold tabular-nums transition-colors ${
+                  className={`cursor-pointer rounded-full border px-1.5 py-0.5 font-mono text-[10px] font-semibold tabular-nums transition-colors ${
                     expiryPreset === exp
                       ? "border-[#818CF8]/50 bg-[#4F46E5]/25 text-white"
                       : "border-white/10 bg-white/[0.03] text-white/50 hover:text-white"

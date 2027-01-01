@@ -55,13 +55,14 @@ export interface HydratedOffer {
 
 export interface SettlementRecord {
   offerId: string;
-  taker: Address;
+  maker?: Address;
+  taker: Address | null;
   fillSellAmount: string;
   buyPaid: string;
   feeAmount: string;
   remainingSellAmount: string;
-  txHash: `0x${string}`;
-  blockNumber: string;
+  txHash: `0x${string}` | null;
+  blockNumber: string | null;
   sellSymbol: string;
   sellDecimals: number;
   buySymbol: string;
@@ -69,6 +70,8 @@ export interface SettlementRecord {
   isQuantumVerified?: boolean;
   quantumNonce?: string;
   quantumDigest?: `0x${string}`;
+  isFullFill?: boolean;
+  source?: "event_log" | "onchain_state";
 }
 
 export interface DeskSummary {
@@ -380,95 +383,179 @@ function hydrateOffer(
   };
 }
 
+const LOG_SPAN_BLOCKS = 95n;
+const MAX_SETTLEMENTS = 50;
+
+// Warm-instance cache keyed by `${offerId}:${txHash}` so recent fills retain exact
+// txHash/taker/blockNumber even after X Layer's 100-block eth_getLogs window moves past.
+const eventLogSettlementCache = new Map<string, SettlementRecord>();
+
 async function fetchOfferFilledLogs(
   offerLookup: Map<string, HydratedOffer>,
   offerIdFilter?: bigint
 ): Promise<SettlementRecord[]> {
   try {
     const latestBlock = await xLayerPublicClient.getBlockNumber();
-    const windows = [200_000n, 20_000n, 5_000n];
+    const candidateFrom =
+      latestBlock > LOG_SPAN_BLOCKS ? latestBlock - LOG_SPAN_BLOCKS : 0n;
+    const fromBlock =
+      candidateFrom < ESCROW_DEPLOY_BLOCK ? ESCROW_DEPLOY_BLOCK : candidateFrom;
 
-    for (const span of windows) {
-      const candidateFrom = latestBlock > span ? latestBlock - span : 0n;
-      const fromBlock =
-        candidateFrom < ESCROW_DEPLOY_BLOCK ? ESCROW_DEPLOY_BLOCK : candidateFrom;
-      if (fromBlock > latestBlock) return [];
-
-      try {
-        const [logs, pqLogs] = await Promise.all([
-          xLayerPublicClient.getContractEvents({
+    if (fromBlock <= latestBlock) {
+      const [logs, pqLogs] = await Promise.all([
+        xLayerPublicClient.getContractEvents({
+          address: ESCROW_ADDRESS,
+          abi: BLOCKDESK_ESCROW_ABI,
+          eventName: "OfferFilled",
+          args:
+            offerIdFilter !== undefined ? { offerId: offerIdFilter } : undefined,
+          fromBlock,
+          toBlock: latestBlock,
+        }),
+        xLayerPublicClient
+          .getContractEvents({
             address: ESCROW_ADDRESS,
             abi: BLOCKDESK_ESCROW_ABI,
-            eventName: "OfferFilled",
-            args: offerIdFilter !== undefined ? { offerId: offerIdFilter } : undefined,
+            eventName: "QuantumFillVerified",
+            args:
+              offerIdFilter !== undefined
+                ? { offerId: offerIdFilter }
+                : undefined,
             fromBlock,
             toBlock: latestBlock,
-          }),
-          xLayerPublicClient
-            .getContractEvents({
-              address: ESCROW_ADDRESS,
-              abi: BLOCKDESK_ESCROW_ABI,
-              eventName: "QuantumFillVerified",
-              args: offerIdFilter !== undefined ? { offerId: offerIdFilter } : undefined,
-              fromBlock,
-              toBlock: latestBlock,
-            })
-            .catch(() => []),
-        ]);
+          })
+          .catch(() => []),
+      ]);
 
-        const pqByTx = new Map<
-          string,
-          { nonce: string; digest: `0x${string}` }
-        >();
-        for (const pqLog of pqLogs) {
-          if (pqLog.transactionHash) {
-            pqByTx.set(pqLog.transactionHash.toLowerCase(), {
-              nonce: (pqLog.args.nonce ?? 0n).toString(),
-              digest: (pqLog.args.digest ?? ZERO_BYTES32) as `0x${string}`,
-            });
-          }
-        }
-
-        return logs
-          .slice()
-          .reverse()
-          .slice(0, 25)
-          .map((log) => {
-            const offerIdStr = log.args.offerId?.toString() ?? "0";
-            const matchedOffer = offerLookup.get(offerIdStr);
-            const pqInfo = log.transactionHash
-              ? pqByTx.get(log.transactionHash.toLowerCase())
-              : undefined;
-            return {
-              offerId: offerIdStr,
-              taker: (log.args.taker ??
-                "0x0000000000000000000000000000000000000000") as Address,
-              fillSellAmount: (log.args.fillSellAmount ?? 0n).toString(),
-              buyPaid: (log.args.buyPaid ?? 0n).toString(),
-              feeAmount: (log.args.feeAmount ?? 0n).toString(),
-              remainingSellAmount: (
-                log.args.remainingSellAmount ?? 0n
-              ).toString(),
-              txHash: log.transactionHash,
-              blockNumber: log.blockNumber.toString(),
-              sellSymbol: matchedOffer?.sellToken.symbol ?? "TOKEN",
-              sellDecimals: matchedOffer?.sellToken.decimals ?? 18,
-              buySymbol: matchedOffer?.buyToken.symbol ?? "QUOTE",
-              buyDecimals: matchedOffer?.buyToken.decimals ?? 18,
-              isQuantumVerified: Boolean(pqInfo),
-              quantumNonce: pqInfo?.nonce,
-              quantumDigest: pqInfo?.digest,
-            };
+      const pqByTx = new Map<
+        string,
+        { nonce: string; digest: `0x${string}` }
+      >();
+      for (const pqLog of pqLogs) {
+        if (pqLog.transactionHash) {
+          pqByTx.set(pqLog.transactionHash.toLowerCase(), {
+            nonce: (pqLog.args.nonce ?? 0n).toString(),
+            digest: (pqLog.args.digest ?? ZERO_BYTES32) as `0x${string}`,
           });
-      } catch {
-        // Retry with smaller block range in case RPC caps eth_getLogs span
-        continue;
+        }
+      }
+
+      for (const log of logs) {
+        const offerIdStr = log.args.offerId?.toString() ?? "0";
+        const matchedOffer = offerLookup.get(offerIdStr);
+        const pqInfo = log.transactionHash
+          ? pqByTx.get(log.transactionHash.toLowerCase())
+          : undefined;
+        const rawTaker = log.args.taker as Address | undefined;
+        const remainingWei = log.args.remainingSellAmount ?? 0n;
+        const record: SettlementRecord = {
+          offerId: offerIdStr,
+          maker: matchedOffer?.maker,
+          taker: rawTaker && !isNativeAddress(rawTaker) ? rawTaker : null,
+          fillSellAmount: (log.args.fillSellAmount ?? 0n).toString(),
+          buyPaid: (log.args.buyPaid ?? 0n).toString(),
+          feeAmount: (log.args.feeAmount ?? 0n).toString(),
+          remainingSellAmount: remainingWei.toString(),
+          txHash: log.transactionHash ?? null,
+          blockNumber:
+            log.blockNumber !== null && log.blockNumber !== undefined
+              ? log.blockNumber.toString()
+              : null,
+          sellSymbol: matchedOffer?.sellToken.symbol ?? "TOKEN",
+          sellDecimals: matchedOffer?.sellToken.decimals ?? 18,
+          buySymbol: matchedOffer?.buyToken.symbol ?? "QUOTE",
+          buyDecimals: matchedOffer?.buyToken.decimals ?? 18,
+          isQuantumVerified:
+            Boolean(pqInfo) || Boolean(matchedOffer?.isQuantumGuarded),
+          quantumNonce: pqInfo?.nonce,
+          quantumDigest: pqInfo?.digest,
+          isFullFill: remainingWei === 0n,
+          source: "event_log",
+        };
+        if (log.transactionHash) {
+          eventLogSettlementCache.set(
+            `${offerIdStr}:${log.transactionHash.toLowerCase()}`,
+            record
+          );
+        }
       }
     }
-    return [];
   } catch {
-    return [];
+    // Fall back to warm cache + authoritative on-chain Offer state
   }
+
+  const filterIdStr = offerIdFilter !== undefined ? offerIdFilter.toString() : null;
+  const cachedEventLogs: SettlementRecord[] = [];
+  for (const record of eventLogSettlementCache.values()) {
+    if (filterIdStr !== null && record.offerId !== filterIdStr) continue;
+    const matchedOffer = offerLookup.get(record.offerId);
+    cachedEventLogs.push(
+      matchedOffer
+        ? {
+            ...record,
+            maker: record.maker ?? matchedOffer.maker,
+            sellSymbol: matchedOffer.sellToken.symbol,
+            sellDecimals: matchedOffer.sellToken.decimals,
+            buySymbol: matchedOffer.buyToken.symbol,
+            buyDecimals: matchedOffer.buyToken.decimals,
+          }
+        : record
+    );
+  }
+
+  return cachedEventLogs;
+}
+
+function buildUnifiedSettlements(
+  offers: HydratedOffer[],
+  eventLogs: SettlementRecord[]
+): SettlementRecord[] {
+  const coveredOfferIds = new Set<string>(eventLogs.map((s) => s.offerId));
+  const synthesized: SettlementRecord[] = [];
+
+  for (const offer of offers) {
+    if (coveredOfferIds.has(offer.id)) continue;
+
+    const initialSell = BigInt(offer.initialSellAmount);
+    const remainingSell = BigInt(offer.remainingSellAmount);
+    const filledSell = initialSell > remainingSell ? initialSell - remainingSell : 0n;
+    const totalBuyFilled = BigInt(offer.totalBuyFilled);
+
+    if (totalBuyFilled > 0n || filledSell > 0n) {
+      const feeAmount = (totalBuyFilled * 50n) / 10_000n;
+      synthesized.push({
+        offerId: offer.id,
+        maker: offer.maker,
+        taker: !isNativeAddress(offer.taker) ? offer.taker : null,
+        fillSellAmount: filledSell.toString(),
+        buyPaid: offer.totalBuyFilled,
+        feeAmount: feeAmount.toString(),
+        remainingSellAmount: offer.remainingSellAmount,
+        txHash: null,
+        blockNumber: null,
+        sellSymbol: offer.sellToken.symbol,
+        sellDecimals: offer.sellToken.decimals,
+        buySymbol: offer.buyToken.symbol,
+        buyDecimals: offer.buyToken.decimals,
+        isQuantumVerified: offer.isQuantumGuarded,
+        isFullFill: remainingSell === 0n,
+        source: "onchain_state",
+      });
+    }
+  }
+
+  const combined = [...eventLogs, ...synthesized];
+  combined.sort((a, b) => {
+    const idDiff = Number(b.offerId) - Number(a.offerId);
+    if (idDiff !== 0) return idDiff;
+    const blockA = BigInt(a.blockNumber ?? "0");
+    const blockB = BigInt(b.blockNumber ?? "0");
+    if (blockB > blockA) return 1;
+    if (blockB < blockA) return -1;
+    return 0;
+  });
+
+  return combined.slice(0, MAX_SETTLEMENTS);
 }
 
 export async function fetchDeskState(): Promise<DeskState> {
@@ -518,7 +605,8 @@ export async function fetchDeskState(): Promise<DeskState> {
     offers.map((o) => [o.id, o])
   );
 
-  const settlements = await fetchOfferFilledLogs(offerLookup);
+  const eventLogs = await fetchOfferFilledLogs(offerLookup);
+  const settlements = buildUnifiedSettlements(offers, eventLogs);
 
   let openCount = 0;
   let openVolumeUsd = 0;
@@ -586,7 +674,8 @@ export async function fetchDealById(offerId: bigint): Promise<DealDetailState> {
 
   const offer = hydrateOffer(raw, metaMap, priceMap, nowSec);
   const offerLookup = new Map<string, HydratedOffer>([[offer.id, offer]]);
-  const settlements = await fetchOfferFilledLogs(offerLookup, offerId);
+  const eventLogs = await fetchOfferFilledLogs(offerLookup, offerId);
+  const settlements = buildUnifiedSettlements([offer], eventLogs);
 
   return {
     offer,

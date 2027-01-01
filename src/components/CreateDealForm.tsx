@@ -55,7 +55,7 @@ import { TokenAvatar } from "./TokenAvatar";
 import { WalletModal } from "./WalletModal";
 
 type PricePreset = "-10" | "-5" | "-2" | "0" | "custom";
-type ExpiryPreset = "6h" | "24h" | "7d";
+type ExpiryPreset = "6h" | "24h" | "7d" | "30d";
 
 export interface CreateDealDraftChartState {
   sellTokenAddress: string;
@@ -88,6 +88,7 @@ const EXPIRY_SECONDS: Record<ExpiryPreset, number> = {
   "6h": 6 * 3600,
   "24h": 24 * 3600,
   "7d": 7 * 86_400,
+  "30d": 30 * 86_400,
 };
 
 const PRICE_PRESETS: Array<{
@@ -1078,13 +1079,13 @@ export function CreateDealForm({
 
           <div className="rounded-xl border border-white/[0.08] bg-white/[0.03] p-3.5">
             <div className="text-sm font-semibold text-[#F4F3FA]">Expiry</div>
-            <div className="mt-2 grid grid-cols-3 gap-1.5">
-              {(["6h", "24h", "7d"] as const).map((preset) => (
+            <div className="mt-2 grid grid-cols-4 gap-1">
+              {(["6h", "24h", "7d", "30d"] as const).map((preset) => (
                 <button
                   key={preset}
                   type="button"
                   onClick={() => setExpiryPreset(preset)}
-                  className={`cursor-pointer rounded-full border py-1 font-mono text-xs font-semibold tabular-nums transition-all ${
+                  className={`cursor-pointer rounded-full border py-1 font-mono text-[11px] font-semibold tabular-nums transition-all ${
                     expiryPreset === preset
                       ? "border-[#A78BFA]/45 bg-[#7C3AED]/25 text-[#EDE9FE]"
                       : "border-white/[0.1] bg-white/[0.04] text-[#B5B0CC] hover:text-white"
