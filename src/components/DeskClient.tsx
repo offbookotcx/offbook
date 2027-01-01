@@ -1,8 +1,7 @@
 "use client";
 
 import Link from "next/link";
-import { useCallback, useEffect, useMemo, useRef, useState } from "react";
-import gsap from "gsap";
+import { useCallback, useEffect, useMemo, useState } from "react";
 import {
   useAccount,
   useChainId,
@@ -38,21 +37,30 @@ import {
   SpreadBadge,
   StatusBadge,
 } from "./Badges";
+import {
+  CreateDealForm,
+  type CreateDealDraftChartState,
+} from "./CreateDealForm";
 import { DeskHeader, type DeskViewMode } from "./DeskHeader";
 import { HeroSwapStage, type HeroSwapDraftChange } from "./HeroSwapStage";
 import { LiveTokenChart, type OtcChartOverlay } from "./LiveTokenChart";
-import {
-  PayoffShowcase,
-  type DealPrefillPayload,
-} from "./PayoffShowcase";
 import { QuantumVerifierLab } from "./QuantumVerifierLab";
-import { SpotlightCard } from "./SpotlightCard";
 import { TokenAvatar } from "./TokenAvatar";
 
-type DealFilter = "all" | "quantum" | "discounted" | "usdg" | "okb" | "mine";
+type BookTab = "open" | "mine" | "settlements" | "quantum";
+type DealFilter = "all" | "quantum" | "discounted" | "usdg" | "okb";
 
-const HERO_LINE_1 = ["Quantum", "OTC", "on", "X", "Layer."];
-const HERO_LINE_2 = ["Zero", "chart", "impact."];
+function computeRemainingAsk(offer: HydratedOffer): bigint {
+  if (offer.status === "OPEN" && BigInt(offer.initialSellAmount) > 0n) {
+    return (
+      (BigInt(offer.remainingSellAmount) * BigInt(offer.initialBuyAmount) +
+        BigInt(offer.initialSellAmount) -
+        1n) /
+      BigInt(offer.initialSellAmount)
+    );
+  }
+  return BigInt(offer.initialBuyAmount);
+}
 
 export function DeskClient({
   initialDesk,
@@ -71,58 +79,39 @@ export function DeskClient({
   const { switchChain } = useSwitchChain();
   const { writeContractAsync } = useWriteContract();
 
-  const heroRef = useRef<HTMLDivElement>(null);
-
   const [desk, setDesk] = useState<DeskState>(initialDesk);
   const [viewMode, setViewMode] = useState<DeskViewMode>(initialView);
+  const [activeTab, setActiveTab] = useState<BookTab>("open");
   const [filter, setFilter] = useState<DealFilter>("all");
   const [showClosed, setShowClosed] = useState(false);
   const [search, setSearch] = useState("");
   const [refreshing, setRefreshing] = useState(false);
   const [cancellingId, setCancellingId] = useState<string | null>(null);
   const [actionError, setActionError] = useState<string | null>(null);
-  const [prefill, setPrefill] = useState<DealPrefillPayload | null>(null);
   const [nowSec, setNowSec] = useState<number>(() =>
     Math.floor(initialDesk.updatedAt / 1000)
   );
 
-  // Right-side chart binding: selected deal or manual coin tab or hero swap draft fallback
-  const firstOpenOffer = useMemo(
-    () => desk.offers.find((o) => o.status === "OPEN") ?? desk.offers[0] ?? null,
-    [desk.offers]
+  // Chart synchronization: tracks live execution draft, clicked book deal, or quick token tab
+  const [chartSource, setChartSource] = useState<"draft" | "deal" | "manual">(
+    "draft"
   );
-  const [selectedDealId, setSelectedDealId] = useState<string | null>(
-    () => firstOpenOffer?.id ?? null
+  const [selectedDealId, setSelectedDealId] = useState<string | null>(null);
+  const [manualChartToken, setManualChartToken] = useState<string>(
+    NATIVE_TOKEN_ADDRESS
   );
-  const [manualChartToken, setManualChartToken] = useState<string | null>(null);
-  const [heroDraft, setHeroDraft] = useState<HeroSwapDraftChange | null>(null);
+  const [execDraft, setExecDraft] = useState<HeroSwapDraftChange | null>(null);
 
-  // On-load GSAP staggered display reveal
+  // Honor #quantum-lab hash links from /docs directly into the Quantum Lab tab
   useEffect(() => {
-    const el = heroRef.current;
-    if (!el) return;
-    if (window.matchMedia("(prefers-reduced-motion: reduce)").matches) return;
-
-    const ctx = gsap.context(() => {
-      gsap.from("[data-hero-word]", {
-        yPercent: 105,
-        opacity: 0,
-        duration: 0.72,
-        stagger: 0.055,
-        ease: "power4.out",
-        clearProps: "transform,opacity",
-      });
-      gsap.from("[data-hero-sub]", {
-        y: 14,
-        opacity: 0,
-        duration: 0.65,
-        delay: 0.2,
-        ease: "power3.out",
-        clearProps: "transform,opacity",
-      });
-    }, el);
-
-    return () => ctx.revert();
+    const syncHash = () => {
+      if (typeof window !== "undefined" && window.location.hash === "#quantum-lab") {
+        setActiveTab("quantum");
+      }
+    };
+    syncHash();
+    window.addEventListener("hashchange", syncHash);
+    return () => window.removeEventListener("hashchange", syncHash);
   }, []);
 
   useEffect(() => {
@@ -156,16 +145,12 @@ export function DeskClient({
     }
   }, []);
 
-  const scrollToHeroSwap = () => {
-    document
-      .getElementById("hero-swap")
-      ?.scrollIntoView({ behavior: "smooth", block: "center" });
-  };
-
-  const handleApplyPreset = (payload: DealPrefillPayload) => {
-    setPrefill(payload);
-    scrollToHeroSwap();
-  };
+  const handleDraftChange = useCallback(
+    (draft: HeroSwapDraftChange | CreateDealDraftChartState) => {
+      setExecDraft(draft);
+    },
+    []
+  );
 
   const handleInlineCancel = async (offer: HydratedOffer) => {
     setActionError(null);
@@ -196,20 +181,11 @@ export function DeskClient({
     }
   };
 
-  const filteredOffers = useMemo(() => {
+  const openBookOffers = useMemo(() => {
     const q = search.trim().toLowerCase();
-    const walletLower = address?.toLowerCase() ?? "";
 
     return desk.offers.filter((offer) => {
-      if (filter === "mine") {
-        if (!walletLower) return false;
-        const isMine =
-          offer.maker.toLowerCase() === walletLower ||
-          (offer.isPrivate && offer.taker.toLowerCase() === walletLower);
-        if (!isMine) return false;
-      } else {
-        if (!showClosed && offer.status !== "OPEN") return false;
-      }
+      if (!showClosed && offer.status !== "OPEN") return false;
 
       if (filter === "quantum") {
         if (!offer.isQuantumGuarded) return false;
@@ -252,26 +228,37 @@ export function DeskClient({
 
       return true;
     });
-  }, [desk.offers, filter, showClosed, search, address]);
+  }, [desk.offers, filter, showClosed, search]);
+
+  const myOffers = useMemo(() => {
+    if (!address) return [];
+    const walletLower = address.toLowerCase();
+    return desk.offers.filter(
+      (offer) =>
+        offer.maker.toLowerCase() === walletLower ||
+        (offer.isPrivate && offer.taker.toLowerCase() === walletLower)
+    );
+  }, [desk.offers, address]);
 
   const selectedDeal = useMemo(() => {
-    if (!selectedDealId) return firstOpenOffer;
-    return desk.offers.find((o) => o.id === selectedDealId) ?? firstOpenOffer;
-  }, [selectedDealId, desk.offers, firstOpenOffer]);
+    if (!selectedDealId) return null;
+    return desk.offers.find((o) => o.id === selectedDealId) ?? null;
+  }, [selectedDealId, desk.offers]);
 
   const chartBinding = useMemo((): {
     tokenAddress: string;
     overlay: OtcChartOverlay | null;
     subtitle?: string;
   } => {
-    if (manualChartToken) {
+    if (chartSource === "manual") {
       return {
         tokenAddress: manualChartToken,
         overlay: null,
+        subtitle: "Market Spot Feed · Click any deal or edit ticket to overlay OTC strike",
       };
     }
 
-    if (selectedDeal) {
+    if (chartSource === "deal" && selectedDeal) {
       return {
         tokenAddress: selectedDeal.sellToken.address,
         overlay:
@@ -282,22 +269,22 @@ export function DeskClient({
                 label: `DEAL #${selectedDeal.id} OTC`,
               }
             : null,
-        subtitle: `Inspecting Deal #${selectedDeal.id} · ${selectedDeal.sellToken.symbol} → ${selectedDeal.buyToken.symbol}`,
+        subtitle: `Deal #${selectedDeal.id} · ${selectedDeal.sellToken.symbol} → ${selectedDeal.buyToken.symbol}`,
       };
     }
 
-    if (heroDraft) {
+    if (execDraft) {
       return {
-        tokenAddress: heroDraft.sellTokenAddress,
+        tokenAddress: execDraft.sellTokenAddress,
         overlay:
-          heroDraft.otcPriceUsd !== null
+          execDraft.otcPriceUsd !== null
             ? {
-                priceUsd: heroDraft.otcPriceUsd,
-                spreadPct: heroDraft.spreadPct,
-                label: "DRAFT OTC ASK",
+                priceUsd: execDraft.otcPriceUsd,
+                spreadPct: execDraft.spreadPct,
+                label: "TICKET OTC STRIKE",
               }
             : null,
-        subtitle: `Hero Swap Draft · ${heroDraft.sellSymbol}`,
+        subtitle: `Synced to Execution Ticket · ${execDraft.sellSymbol}`,
       };
     }
 
@@ -305,7 +292,7 @@ export function DeskClient({
       tokenAddress: NATIVE_TOKEN_ADDRESS,
       overlay: null,
     };
-  }, [manualChartToken, selectedDeal, heroDraft]);
+  }, [chartSource, manualChartToken, selectedDeal, execDraft]);
 
   const isMakerOf = (offer: HydratedOffer) =>
     Boolean(address && offer.maker.toLowerCase() === address.toLowerCase());
@@ -315,14 +302,11 @@ export function DeskClient({
     !offer.cancelled &&
     BigInt(offer.remainingSellAmount) > 0n;
 
-  const okbSpot = initialSpotPrices[NATIVE_TOKEN_ADDRESS.toLowerCase()];
-  const usdgSpot = initialSpotPrices[USDG_ADDRESS.toLowerCase()];
-
   return (
-    <div className="relative min-h-screen text-[#0B0B0F]">
+    <div className="relative min-h-screen text-[#F6F5FC]">
       <div
         aria-hidden="true"
-        className="hero-mesh pointer-events-none absolute inset-x-0 top-0 h-[560px]"
+        className="hero-mesh pointer-events-none absolute inset-x-0 top-0 h-[340px]"
       />
 
       <DeskHeader
@@ -331,817 +315,650 @@ export function DeskClient({
         initialTokenCa={initialTokenCa}
       />
 
-      <main className="relative z-10 mx-auto w-full max-w-[1680px] px-4 pt-6 pb-8 sm:px-6 lg:px-10">
-        {/* SECTION 1 — Hero Above the Fold: Commanding Apple Display Headline + Floating Dark-Glass OTC Swap Stage */}
-        <section ref={heroRef} className="pb-12">
-          <div className="mx-auto max-w-5xl text-center">
-            <h1 className="font-display text-5xl font-extrabold leading-[1.01] tracking-[-0.045em] text-[#0B0B0F] sm:text-6xl lg:text-[4.65rem] xl:text-[5.25rem]">
-              <span className="inline-flex flex-wrap justify-center gap-x-[0.24em]">
-                {HERO_LINE_1.map((word, idx) => (
-                  <span
-                    key={`l1-${idx}`}
-                    className="inline-block overflow-hidden pb-1"
-                  >
-                    <span data-hero-word className="inline-block">
-                      {word}
-                    </span>
-                  </span>
-                ))}
-              </span>{" "}
-              <span className="inline-flex flex-wrap justify-center gap-x-[0.24em] bg-gradient-to-r from-[#7C3AED] via-[#9333EA] to-[#EC4899] bg-clip-text text-transparent">
-                {HERO_LINE_2.map((word, idx) => (
-                  <span
-                    key={`l2-${idx}`}
-                    className="inline-block overflow-hidden pb-1"
-                  >
-                    <span data-hero-word className="inline-block">
-                      {word}
-                    </span>
-                  </span>
-                ))}
+      <main className="relative z-10 mx-auto w-full max-w-[1680px] px-4 pt-4 pb-10 sm:px-6 lg:px-8">
+        {/* Compact Terminal Telemetry Top Bar */}
+        <section
+          aria-label="Terminal Telemetry"
+          className="mb-4 flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-white/[0.15] bg-[#2A2348]/80 px-4 py-2.5 shadow-[0_12px_32px_-18px_rgba(10,7,26,0.6)] backdrop-blur-2xl"
+        >
+          <div className="flex flex-wrap items-center gap-x-5 gap-y-2 font-mono text-xs tabular-nums">
+            <div className="flex items-center gap-2">
+              <span className="text-[10px] font-semibold uppercase tracking-wider text-[#9790B8]">
+                Active
               </span>
-            </h1>
-            <p
-              data-hero-sub
-              className="mx-auto mt-4 max-w-3xl text-lg font-medium leading-relaxed text-[#4B4859] sm:text-xl"
+              <span className="font-bold text-[#F6F5FC]">
+                {desk.summary.openCount}
+              </span>
+              {desk.summary.openVolumeUsd > 0 ? (
+                <span className="rounded-full bg-[#7C3AED]/25 px-2 py-0.5 text-[10px] font-bold text-[#DDD6FE]">
+                  {formatUsd(desk.summary.openVolumeUsd, true)}
+                </span>
+              ) : null}
+            </div>
+
+            <span className="hidden h-3.5 w-px bg-white/[0.12] sm:inline-block" />
+
+            <div className="flex items-center gap-2">
+              <span className="text-[10px] font-semibold uppercase tracking-wider text-[#9790B8]">
+                Total Offers
+              </span>
+              <span className="font-bold text-[#F6F5FC]">
+                {desk.summary.totalOffers}
+              </span>
+            </div>
+
+            <span className="hidden h-3.5 w-px bg-white/[0.12] sm:inline-block" />
+
+            <div className="flex items-center gap-2">
+              <span className="text-[10px] font-semibold uppercase tracking-wider text-[#9790B8]">
+                Settled
+              </span>
+              <span className="font-bold text-[#F6F5FC]">
+                {desk.summary.settledCount}
+              </span>
+            </div>
+
+            <span className="hidden h-3.5 w-px bg-white/[0.12] md:inline-block" />
+
+            <div className="flex items-center gap-2">
+              <span className="text-[10px] font-semibold uppercase tracking-wider text-[#9790B8]">
+                Flat Fee
+              </span>
+              <span className="font-bold text-[#C4B5FD]">0.50%</span>
+              <span className="hidden text-[10px] text-[#9790B8] sm:inline">
+                (0% create/cancel)
+              </span>
+            </div>
+
+            <span className="hidden h-3.5 w-px bg-white/[0.12] lg:inline-block" />
+
+            <a
+              href={explorerAddressUrl(ML_DSA_65_PRECOMPILE)}
+              target="_blank"
+              rel="noopener noreferrer"
+              className="inline-flex items-center gap-1.5 rounded-full border border-[#34D399]/35 bg-[#10B981]/15 px-2.5 py-0.5 text-[11px] font-semibold text-[#6EE7B7] transition-colors hover:border-[#6EE7B7]/60"
             >
-              Lock any X Layer token at a fixed USDG or OKB price, guard
-              settlements with X Layer&apos;s native FIPS 204 ML-DSA-65
-              precompile, and settle atomically in one transaction.
-            </p>
+              <span className="h-1.5 w-1.5 rounded-full bg-[#34D399] status-dot-live" />
+              <span>ML-DSA-65 Precompile: Active</span>
+            </a>
           </div>
 
-          <div className="mt-5">
-            <HeroSwapStage
-              liveOffers={desk.offers}
-              initialSpotPrices={initialSpotPrices}
-              prefill={prefill}
-              onDealCreated={refreshDesk}
-              onDraftChange={setHeroDraft}
-            />
+          <div className="flex items-center gap-2">
+            {chartSource !== "draft" ? (
+              <button
+                type="button"
+                onClick={() => setChartSource("draft")}
+                className="cursor-pointer rounded-full border border-[#A78BFA]/40 bg-[#7C3AED]/20 px-3 py-1 font-mono text-[11px] font-semibold text-[#DDD6FE] hover:bg-[#7C3AED]/30"
+              >
+                Sync Chart to Ticket
+              </button>
+            ) : null}
+            <button
+              type="button"
+              disabled={refreshing}
+              onClick={refreshDesk}
+              className="btn-secondary cursor-pointer px-3.5 py-1.5 font-mono text-[11px]"
+            >
+              {refreshing ? "Syncing..." : "Refresh"}
+            </button>
           </div>
         </section>
 
-        {/* SECTION 2 — Live Telemetry Strip + Open Deals Desk */}
-        <section className="space-y-5 border-t border-black/[0.08] pt-8">
-          {/* Live Telemetry Strip + Desk Header Row */}
-          <div className="flex flex-col gap-4 xl:flex-row xl:items-end xl:justify-between">
-            <div className="flex flex-wrap items-center gap-3">
-              <h2 className="font-display text-3xl font-extrabold leading-[1.08] tracking-[-0.04em] text-[#0B0B0F] sm:text-4xl lg:text-[2.85rem]">
-                Open Deals Desk
-              </h2>
-              <span className="rounded-full border border-[#DDD6FE] bg-[#F3E8FF] px-3.5 py-1 font-mono text-xs font-bold tabular-nums text-[#6D28D9]">
-                {desk.summary.openCount} LIVE
-              </span>
-            </div>
-
-            <div className="grid grid-cols-2 gap-3 rounded-2xl border border-black/[0.08] bg-white/82 p-3.5 shadow-[0_12px_32px_-16px_rgba(124,58,237,0.16)] backdrop-blur-2xl sm:grid-cols-5">
-              <div className="px-2">
-                <div className="font-mono text-[10px] font-semibold uppercase tracking-wider text-[#747085]">
-                  Open Deals
-                </div>
-                <div className="mt-0.5 font-display text-lg font-extrabold tracking-[-0.03em] tabular-nums text-[#0B0B0F]">
-                  {desk.summary.openCount}
-                </div>
-              </div>
-              <div className="border-l border-black/[0.07] px-3">
-                <div className="font-mono text-[10px] font-semibold uppercase tracking-wider text-[#747085]">
-                  Active Liquidity
-                </div>
-                <div className="mt-0.5 font-display text-lg font-extrabold tracking-[-0.03em] tabular-nums text-[#0B0B0F]">
-                  {desk.summary.openVolumeUsd > 0
-                    ? formatUsd(desk.summary.openVolumeUsd, true)
-                    : "$0.00"}
-                </div>
-              </div>
-              <div className="border-t border-black/[0.07] px-2 pt-2 sm:border-t-0 sm:border-l sm:px-3 sm:pt-0">
-                <div className="font-mono text-[10px] font-semibold uppercase tracking-wider text-[#747085]">
-                  Settled Trades
-                </div>
-                <div className="mt-0.5 font-display text-lg font-extrabold tracking-[-0.03em] tabular-nums text-[#0B0B0F]">
-                  {desk.summary.settledCount}
-                </div>
-              </div>
-              <div className="border-t border-l border-black/[0.07] px-3 pt-2 sm:border-t-0 sm:pt-0">
-                <div className="font-mono text-[10px] font-semibold uppercase tracking-wider text-[#747085]">
-                  Protocol Fee
-                </div>
-                <div className="mt-0.5 font-mono text-xs font-bold tabular-nums text-[#6D28D9]">
-                  0.50% fill
-                </div>
-                <div className="font-mono text-[10px] text-[#747085]">
-                  0% create/cancel
-                </div>
-              </div>
-              <div className="col-span-2 border-t border-black/[0.07] px-2 pt-2 sm:col-span-1 sm:border-t-0 sm:border-l sm:px-3 sm:pt-0">
-                <div className="font-mono text-[10px] font-semibold uppercase tracking-wider text-[#747085]">
-                  ML-DSA-65 Precompile
-                </div>
-                <a
-                  href={explorerAddressUrl(ML_DSA_65_PRECOMPILE)}
-                  target="_blank"
-                  rel="noopener noreferrer"
-                  className="mt-0.5 inline-flex items-center gap-1.5 font-mono text-xs font-bold text-[#6D28D9] hover:underline"
-                >
-                  <span className="status-dot-live h-1.5 w-1.5 rounded-full bg-[#7C3AED]" />
-                  {truncateAddress(ML_DSA_65_PRECOMPILE, 6, 4)} · LIVE
-                </a>
-              </div>
-            </div>
+        {actionError ? (
+          <div className="mb-4 rounded-2xl border border-[#FB7185]/40 bg-[#F43F5E]/15 px-4 py-2.5 font-mono text-xs text-[#FDA4AF]">
+            {actionError}
           </div>
+        ) : null}
 
-          {/* Filter Bar + Actions */}
-          <div className="flex flex-col gap-3 lg:flex-row lg:items-center lg:justify-between">
-            <div className="flex flex-wrap items-center gap-1.5">
-              {(
-                [
-                  { id: "all", label: "All" },
-                  { id: "quantum", label: "Quantum" },
-                  { id: "discounted", label: "Discounted" },
-                  { id: "usdg", label: "USDG" },
-                  { id: "okb", label: "OKB" },
-                  { id: "mine", label: "My Deals" },
-                ] as const
-              ).map((item) => (
-                <button
-                  key={item.id}
-                  type="button"
-                  onClick={() => setFilter(item.id)}
-                  className={`cursor-pointer rounded-full border px-3.5 py-1.5 text-xs font-semibold tracking-[-0.01em] transition-all active:scale-[0.975] ${
-                    filter === item.id
-                      ? "border-[#7C3AED]/50 bg-[#F3E8FF] text-[#6D28D9]"
-                      : "border-black/[0.08] bg-white/80 text-[#4B4859] hover:border-[#7C3AED]/25 hover:text-[#0B0B0F]"
-                  }`}
+        {/* Above-the-Fold Split-Pane Trading Grid */}
+        <div className="grid grid-cols-1 items-start gap-5 xl:grid-cols-[minmax(0,1fr)_440px]">
+          {/* LEFT / MAIN WORKSPACE PANE */}
+          <div className="min-w-0 space-y-5">
+            {/* Top Panel: Live Market Chart + Synced OTC Strike Overlay */}
+            <LiveTokenChart
+              tokenAddress={chartBinding.tokenAddress}
+              otcOverlay={chartBinding.overlay}
+              subtitle={chartBinding.subtitle}
+              onSelectQuickToken={(addr) => {
+                setManualChartToken(addr);
+                setChartSource("manual");
+              }}
+            />
+
+            {/* Bottom Panel: Cohesive Tabbed Terminal Book */}
+            <section className="overflow-hidden rounded-2xl border border-white/[0.15] bg-[#2A2348]/80 shadow-[0_20px_50px_-24px_rgba(10,7,26,0.65)] backdrop-blur-2xl">
+              {/* Terminal Tab Bar */}
+              <div className="flex flex-wrap items-center justify-between gap-3 border-b border-white/[0.1] bg-white/[0.03] px-4 py-3">
+                <div
+                  role="tablist"
+                  aria-label="Terminal Orderbook Views"
+                  className="flex flex-wrap items-center gap-1.5"
                 >
-                  {item.label}
-                </button>
-              ))}
-            </div>
-
-            <div className="flex flex-wrap items-center gap-2">
-              <input
-                type="text"
-                value={search}
-                onChange={(e) => setSearch(e.target.value)}
-                placeholder="Search symbol, #ID, or 0x CA..."
-                aria-label="Filter deals"
-                className="w-full rounded-full border border-black/[0.09] bg-white/85 px-4 py-2 font-mono text-xs text-[#0B0B0F] placeholder-[#747085]/70 transition-colors focus:border-[#7C3AED] focus:outline-none sm:w-64"
-              />
-              <button
-                type="button"
-                onClick={() => setShowClosed((v) => !v)}
-                className={`cursor-pointer rounded-full border px-3.5 py-2 text-xs font-semibold transition-all ${
-                  showClosed
-                    ? "border-[#DDD6FE] bg-[#F3E8FF] text-[#6D28D9]"
-                    : "border-black/[0.08] bg-white/80 text-[#4B4859] hover:text-[#0B0B0F]"
-                }`}
-              >
-                {showClosed ? "All States" : "Include Closed"}
-              </button>
-              <button
-                type="button"
-                disabled={refreshing}
-                onClick={refreshDesk}
-                className="btn-secondary cursor-pointer px-4 py-2 text-xs"
-              >
-                {refreshing ? "Syncing..." : "Refresh"}
-              </button>
-              <button
-                type="button"
-                onClick={scrollToHeroSwap}
-                className="btn-primary cursor-pointer px-4 py-2 text-xs"
-              >
-                Create Deal ↑
-              </button>
-            </div>
-          </div>
-
-          {actionError ? (
-            <div className="rounded-2xl border border-[#FECDD3] bg-[#FFF1F2] px-4 py-3 font-mono text-xs text-[#BE123C]">
-              {actionError}
-            </div>
-          ) : null}
-
-          {viewMode === "basic" ? (
-            /* Basic Mode: 2-Column Split (Left Open Deal Cards + Sticky Right Live Token Chart) */
-            <div className="grid grid-cols-1 items-start gap-6 xl:grid-cols-[minmax(0,1.12fr)_minmax(440px,0.88fr)]">
-              <div className="min-w-0">
-                {filteredOffers.length === 0 ? (
-                  <SpotlightCard className="p-6 sm:p-7">
-                    {desk.summary.openCount === 0 &&
-                    filter === "all" &&
-                    !search.trim() &&
-                    !showClosed ? (
-                      <div className="space-y-4">
-                        <div className="inline-flex items-center gap-2 rounded-full border border-[#DDD6FE] bg-[#F3E8FF] px-3 py-1 font-mono text-[11px] font-semibold text-[#6D28D9]">
-                          <span className="status-dot-live h-1.5 w-1.5 rounded-full bg-[#7C3AED]" />
-                          LIVE ESCROW READY · 0 OPEN DEALS
-                        </div>
-                        <h3 className="font-display text-2xl font-extrabold tracking-[-0.03em] text-[#0B0B0F]">
-                          Post the first fixed-price OTC deal on X Layer 196.
-                        </h3>
-                        <p className="text-sm font-medium text-[#4B4859]">
-                          Use the OTC Swap box above to escrow any X Layer
-                          ERC-20 or native OKB at your exact asking price.
-                        </p>
-                        <div className="flex flex-wrap items-center gap-2.5 font-mono text-xs tabular-nums">
-                          <div className="rounded-full border border-black/[0.08] bg-white/90 px-3 py-1.5">
-                            <span className="text-[#747085]">OKB Spot </span>
-                            <strong className="text-[#0B0B0F]">
-                              {formatUnitPrice(okbSpot?.priceUsd ?? null)}
-                            </strong>
-                          </div>
-                          <div className="rounded-full border border-black/[0.08] bg-white/90 px-3 py-1.5">
-                            <span className="text-[#747085]">USDG Spot </span>
-                            <strong className="text-[#0B0B0F]">
-                              {formatUnitPrice(usdgSpot?.priceUsd ?? null)}
-                            </strong>
-                          </div>
-                        </div>
-                        <button
-                          type="button"
-                          onClick={scrollToHeroSwap}
-                          className="btn-primary cursor-pointer px-5 py-3 text-sm"
-                        >
-                          Post the First OTC Deal ↑
-                        </button>
-                      </div>
-                    ) : (
-                      <div className="py-6 text-center">
-                        <div className="font-display text-lg font-bold tracking-[-0.02em] text-[#0B0B0F]">
-                          {filter === "mine" && !isConnected
-                            ? "Connect a wallet to inspect your posted and private deals"
-                            : "No deals match the current filter"}
-                        </div>
-                        <div className="mt-4 flex flex-wrap justify-center gap-2.5">
-                          <button
-                            type="button"
-                            onClick={() => {
-                              setFilter("all");
-                              setSearch("");
-                            }}
-                            className="btn-secondary cursor-pointer px-4 py-2 text-xs"
+                  {(
+                    [
+                      {
+                        id: "open",
+                        label: "Open Deals",
+                        count: desk.summary.openCount,
+                      },
+                      {
+                        id: "mine",
+                        label: "My Offers",
+                        count: isConnected ? myOffers.length : undefined,
+                      },
+                      {
+                        id: "settlements",
+                        label: "Settlements",
+                        count: desk.settlements.length,
+                      },
+                      {
+                        id: "quantum",
+                        label: "Quantum Lab",
+                        count: undefined,
+                      },
+                    ] as const
+                  ).map((tab) => {
+                    const active = activeTab === tab.id;
+                    return (
+                      <button
+                        key={tab.id}
+                        type="button"
+                        role="tab"
+                        aria-selected={active}
+                        onClick={() => setActiveTab(tab.id)}
+                        className={`inline-flex cursor-pointer items-center gap-1.5 rounded-full border px-3.5 py-1.5 text-xs font-bold tracking-[-0.01em] transition-all ${
+                          active
+                            ? "border-[#A78BFA]/55 bg-[#7C3AED]/30 text-white shadow-[inset_0_1px_0_rgba(255,255,255,0.14)]"
+                            : "border-transparent bg-transparent text-[#C4BFE0] hover:bg-white/[0.06] hover:text-white"
+                        }`}
+                      >
+                        <span>{tab.label}</span>
+                        {tab.count !== undefined ? (
+                          <span
+                            className={`rounded-full px-1.5 py-0.2 font-mono text-[10px] tabular-nums ${
+                              active
+                                ? "bg-white/15 text-white"
+                                : "bg-white/[0.07] text-[#9790B8]"
+                            }`}
                           >
-                            Reset Filters
-                          </button>
-                          <button
-                            type="button"
-                            onClick={scrollToHeroSwap}
-                            className="btn-primary cursor-pointer px-4 py-2 text-xs"
-                          >
-                            Create Deal ↑
-                          </button>
-                        </div>
-                      </div>
-                    )}
-                  </SpotlightCard>
-                ) : (
-                  <div className="grid grid-cols-1 gap-4">
-                    {filteredOffers.map((offer) => {
-                      const displaySellAmt =
-                        offer.status === "OPEN"
-                          ? offer.remainingSellAmount
-                          : offer.initialSellAmount;
-                      const remainingAskWei =
-                        offer.status === "OPEN" &&
-                        BigInt(offer.initialSellAmount) > 0n
-                          ? (BigInt(offer.remainingSellAmount) *
-                              BigInt(offer.initialBuyAmount) +
-                              BigInt(offer.initialSellAmount) -
-                              1n) /
-                            BigInt(offer.initialSellAmount)
-                          : BigInt(offer.initialBuyAmount);
-                      const isSelected =
-                        !manualChartToken && selectedDeal?.id === offer.id;
-
-                      return (
-                        <SpotlightCard
-                          as="article"
-                          key={offer.id}
-                          onClick={() => {
-                            setSelectedDealId(offer.id);
-                            setManualChartToken(null);
-                          }}
-                          className={`cursor-pointer p-5 ${
-                            isSelected
-                              ? "ring-2 ring-[#7C3AED]/45 border-[#7C3AED]/40"
-                              : ""
-                          }`}
-                        >
-                          {/* Top Row */}
-                          <div className="flex flex-wrap items-center justify-between gap-2">
-                            <div className="flex flex-wrap items-center gap-1.5">
-                              <Link
-                                href={`/deal/${offer.id}`}
-                                onClick={(e) => e.stopPropagation()}
-                                className="font-display text-sm font-extrabold tabular-nums text-[#0B0B0F] hover:text-[#7C3AED]"
-                              >
-                                #{offer.id}
-                              </Link>
-                              {offer.status !== "OPEN" ? (
-                                <StatusBadge status={offer.status} />
-                              ) : null}
-                              {offer.isQuantumGuarded ? (
-                                <QuantumBadge compact />
-                              ) : null}
-                              <span className="rounded-full border border-black/[0.08] bg-[#FAF9FD] px-2.5 py-0.5 font-mono text-[10px] font-semibold uppercase tracking-wider text-[#4B4859]">
-                                {offer.allowPartialFill
-                                  ? "PARTIAL OK"
-                                  : "ALL-OR-NONE"}
-                              </span>
-                              {offer.isPrivate ? (
-                                <span className="rounded-full border border-[#FBCFE8] bg-[#FCE7F3] px-2.5 py-0.5 font-mono text-[10px] font-semibold uppercase tracking-wider text-[#BE185D]">
-                                  PRIVATE
-                                </span>
-                              ) : null}
-                              <LiquidityWarningBadge
-                                sizeVsLiquidityPct={offer.sizeVsLiquidityPct}
-                              />
-                            </div>
-
-                            <div className="flex items-center gap-2">
-                              <span className="font-mono text-[11px] tabular-nums text-[#747085]">
-                                {formatCountdown(offer.expiry, nowSec)}
-                              </span>
-                              <SpreadBadge
-                                spreadPct={offer.spreadPct}
-                                compact
-                              />
-                            </div>
-                          </div>
-
-                          {/* Middle 2-Sided Quote */}
-                          <div className="mt-4 grid grid-cols-[1fr_auto_1fr] items-center gap-3 border-y border-black/[0.07] py-4">
-                            <div className="min-w-0">
-                              <div className="font-mono text-[10px] font-semibold uppercase tracking-widest text-[#747085]">
-                                SELLING
-                              </div>
-                              <div className="mt-1.5 flex items-center gap-2.5">
-                                <TokenAvatar
-                                  symbol={offer.sellToken.symbol}
-                                  address={offer.sellToken.address}
-                                  logoURI={offer.sellToken.logoURI}
-                                  size="md"
-                                />
-                                <div className="truncate font-display text-2xl font-extrabold tracking-[-0.03em] tabular-nums text-[#0B0B0F]">
-                                  {formatTokenAmount(
-                                    displaySellAmt,
-                                    offer.sellToken.decimals
-                                  )}{" "}
-                                  <span className="text-base font-bold text-[#4B4859]">
-                                    {offer.sellToken.symbol}
-                                  </span>
-                                </div>
-                              </div>
-                              <div className="mt-1 font-mono text-[11px] text-[#747085]">
-                                {offer.sellToken.isNative ? (
-                                  <span>Native OKB</span>
-                                ) : (
-                                  <a
-                                    href={explorerAddressUrl(
-                                      offer.sellToken.address
-                                    )}
-                                    target="_blank"
-                                    rel="noopener noreferrer"
-                                    onClick={(e) => e.stopPropagation()}
-                                    className="hover:text-[#7C3AED]"
-                                  >
-                                    {truncateAddress(offer.sellToken.address)} ↗
-                                  </a>
-                                )}
-                              </div>
-                            </div>
-
-                            <div className="font-display text-xl text-[#7C3AED]">
-                              →
-                            </div>
-
-                            <div className="min-w-0 text-right">
-                              <div className="font-mono text-[10px] font-semibold uppercase tracking-widest text-[#747085]">
-                                ASKING
-                              </div>
-                              <div className="mt-1.5 flex items-center justify-end gap-2.5">
-                                <div className="truncate font-display text-2xl font-extrabold tracking-[-0.03em] tabular-nums text-[#0B0B0F]">
-                                  {formatTokenAmount(
-                                    remainingAskWei,
-                                    offer.buyToken.decimals
-                                  )}{" "}
-                                  <span className="text-base font-bold text-[#4B4859]">
-                                    {offer.buyToken.symbol}
-                                  </span>
-                                </div>
-                                <TokenAvatar
-                                  symbol={offer.buyToken.symbol}
-                                  address={offer.buyToken.address}
-                                  logoURI={offer.buyToken.logoURI}
-                                  size="md"
-                                />
-                              </div>
-                              <div className="mt-1 font-mono text-[11px] tabular-nums text-[#747085]">
-                                {offer.dealValueUsd !== null
-                                  ? formatUsd(offer.dealValueUsd)
-                                  : offer.buyToken.isNative
-                                    ? "Native OKB"
-                                    : truncateAddress(offer.buyToken.address)}
-                              </div>
-                            </div>
-                          </div>
-
-                          {/* Partial Fill Bar */}
-                          {offer.fillProgressPct > 0 &&
-                          offer.fillProgressPct < 100 ? (
-                            <div className="mt-3">
-                              <div className="flex items-center justify-between font-mono text-[10px] uppercase tracking-wider text-[#747085]">
-                                <span>Filled</span>
-                                <span className="tabular-nums">
-                                  {offer.fillProgressPct.toFixed(1)}%
-                                </span>
-                              </div>
-                              <div className="mt-1.5 h-1.5 w-full overflow-hidden rounded-full bg-black/[0.06]">
-                                <div
-                                  className="h-full rounded-full bg-gradient-to-r from-[#7C3AED] to-[#EC4899]"
-                                  style={{
-                                    width: `${Math.min(100, offer.fillProgressPct)}%`,
-                                  }}
-                                />
-                              </div>
-                            </div>
-                          ) : null}
-
-                          {/* Bottom Row */}
-                          <div className="mt-4 flex flex-wrap items-center justify-between gap-2.5">
-                            <div className="font-mono text-xs tabular-nums text-[#747085]">
-                              <span>
-                                {formatQuoteRatio(offer.otcUnitPriceInQuote)}{" "}
-                                {offer.buyToken.symbol}/{offer.sellToken.symbol}
-                              </span>
-                              {offer.otcUnitPriceUsd !== null ? (
-                                <span className="ml-2 font-bold text-[#0B0B0F]">
-                                  ({formatUnitPrice(offer.otcUnitPriceUsd)})
-                                </span>
-                              ) : null}
-                            </div>
-
-                            <div
-                              className="flex items-center gap-2"
-                              onClick={(e) => e.stopPropagation()}
-                            >
-                              {canMakerCancel(offer) ? (
-                                <button
-                                  type="button"
-                                  disabled={cancellingId === offer.id}
-                                  onClick={() => handleInlineCancel(offer)}
-                                  className="btn-danger cursor-pointer px-3.5 py-1.5 text-xs"
-                                >
-                                  {cancellingId === offer.id
-                                    ? "Refunding..."
-                                    : "Cancel & Refund"}
-                                </button>
-                              ) : null}
-                              <Link
-                                href={`/deal/${offer.id}`}
-                                className={
-                                  offer.status === "OPEN"
-                                    ? "btn-primary px-4 py-1.5 text-xs"
-                                    : "btn-secondary px-4 py-1.5 text-xs"
-                                }
-                              >
-                                {offer.status === "OPEN"
-                                  ? "Fill Deal →"
-                                  : "View Ticket →"}
-                              </Link>
-                            </div>
-                          </div>
-                        </SpotlightCard>
-                      );
-                    })}
-                  </div>
-                )}
-              </div>
-
-              {/* Sticky Right-Side Live Token Chart + OTC Overlay */}
-              <div className="xl:sticky xl:top-20">
-                <LiveTokenChart
-                  tokenAddress={chartBinding.tokenAddress}
-                  otcOverlay={chartBinding.overlay}
-                  subtitle={chartBinding.subtitle}
-                  onSelectQuickToken={(addr) => setManualChartToken(addr)}
-                />
-              </div>
-            </div>
-          ) : (
-            /* Pro Mode: Full-Width Institutional Table + Recent On-Chain Settlements */
-            <div className="space-y-5">
-              <div className="overflow-x-auto rounded-2xl border border-black/[0.08] bg-white/80 shadow-[0_14px_40px_-14px_rgba(124,58,237,0.14)] backdrop-blur-2xl">
-                <table className="w-full min-w-[1060px] border-collapse text-left">
-                  <thead>
-                    <tr className="border-b border-black/[0.07] bg-[#FAF9FD] font-mono text-[10px] uppercase tracking-widest text-[#747085]">
-                      <th className="px-4 py-3">ID</th>
-                      <th className="px-4 py-3">Sell Asset (CA ↗)</th>
-                      <th className="px-4 py-3 text-right">Remaining</th>
-                      <th className="px-4 py-3 text-right">Ask Asset</th>
-                      <th className="px-4 py-3 text-right">OTC Unit</th>
-                      <th className="px-4 py-3 text-right">
-                        DEX Spot / Spread
-                      </th>
-                      <th className="px-4 py-3 text-right">DEX Liq</th>
-                      <th className="px-4 py-3">Terms</th>
-                      <th className="px-4 py-3 text-right">Expiry</th>
-                      <th className="px-4 py-3 text-right">Action</th>
-                    </tr>
-                  </thead>
-                  <tbody className="divide-y divide-black/[0.06] font-mono text-xs tabular-nums">
-                    {filteredOffers.length === 0 ? (
-                      <tr>
-                        <td
-                          colSpan={10}
-                          className="px-4 py-8 text-center font-sans text-sm text-[#747085]"
-                        >
-                          No deals match the current filter.
-                        </td>
-                      </tr>
-                    ) : (
-                      filteredOffers.map((offer) => {
-                        const remainingAskWei =
-                          offer.status === "OPEN" &&
-                          BigInt(offer.initialSellAmount) > 0n
-                            ? (BigInt(offer.remainingSellAmount) *
-                                BigInt(offer.initialBuyAmount) +
-                                BigInt(offer.initialSellAmount) -
-                                1n) /
-                              BigInt(offer.initialSellAmount)
-                            : BigInt(offer.initialBuyAmount);
-
-                        return (
-                          <tr
-                            key={offer.id}
-                            className="transition-colors hover:bg-[#F3E8FF]/35"
-                          >
-                            <td className="px-4 py-3.5 font-bold text-[#0B0B0F]">
-                              <Link
-                                href={`/deal/${offer.id}`}
-                                className="hover:text-[#7C3AED]"
-                              >
-                                #{offer.id}
-                              </Link>
-                            </td>
-                            <td className="px-4 py-3.5">
-                              <div className="flex items-center gap-2.5">
-                                <TokenAvatar
-                                  symbol={offer.sellToken.symbol}
-                                  address={offer.sellToken.address}
-                                  logoURI={offer.sellToken.logoURI}
-                                  size="sm"
-                                />
-                                <div>
-                                  <div className="font-display text-sm font-bold text-[#0B0B0F]">
-                                    {offer.sellToken.symbol}
-                                  </div>
-                                  <div className="text-[10px] text-[#747085]">
-                                    {offer.sellToken.isNative ? (
-                                      "Native OKB"
-                                    ) : (
-                                      <a
-                                        href={explorerAddressUrl(
-                                          offer.sellToken.address
-                                        )}
-                                        target="_blank"
-                                        rel="noopener noreferrer"
-                                        className="hover:text-[#7C3AED]"
-                                      >
-                                        {truncateAddress(
-                                          offer.sellToken.address
-                                        )}{" "}
-                                        ↗
-                                      </a>
-                                    )}
-                                  </div>
-                                </div>
-                              </div>
-                            </td>
-                            <td className="px-4 py-3.5 text-right">
-                              <div className="font-semibold text-[#0B0B0F]">
-                                {formatTokenAmount(
-                                  offer.remainingSellAmount,
-                                  offer.sellToken.decimals
-                                )}
-                              </div>
-                              {offer.fillProgressPct > 0 ? (
-                                <div className="text-[10px] text-[#747085]">
-                                  {offer.fillProgressPct.toFixed(0)}% filled
-                                </div>
-                              ) : null}
-                            </td>
-                            <td className="px-4 py-3.5 text-right">
-                              <div className="inline-flex items-center justify-end gap-1.5 font-semibold text-[#0B0B0F]">
-                                <span>
-                                  {formatTokenAmount(
-                                    remainingAskWei,
-                                    offer.buyToken.decimals
-                                  )}{" "}
-                                  {offer.buyToken.symbol}
-                                </span>
-                                <TokenAvatar
-                                  symbol={offer.buyToken.symbol}
-                                  address={offer.buyToken.address}
-                                  logoURI={offer.buyToken.logoURI}
-                                  size="xs"
-                                />
-                              </div>
-                              <div className="text-[10px] text-[#747085]">
-                                {formatUsd(offer.dealValueUsd)}
-                              </div>
-                            </td>
-                            <td className="px-4 py-3.5 text-right">
-                              <div className="font-semibold text-[#0B0B0F]">
-                                {formatUnitPrice(offer.otcUnitPriceUsd)}
-                              </div>
-                              <div className="text-[10px] text-[#747085]">
-                                {formatQuoteRatio(offer.otcUnitPriceInQuote)}{" "}
-                                {offer.buyToken.symbol}
-                              </div>
-                            </td>
-                            <td className="px-4 py-3.5 text-right">
-                              <div className="text-[#747085]">
-                                {formatUnitPrice(offer.dexSpotUsd)}
-                              </div>
-                              <div className="mt-1 flex justify-end">
-                                <SpreadBadge
-                                  spreadPct={offer.spreadPct}
-                                  compact
-                                />
-                              </div>
-                            </td>
-                            <td className="px-4 py-3.5 text-right">
-                              <div className="text-[#0B0B0F]">
-                                {offer.dexLiquidityUsd !== null
-                                  ? formatUsd(offer.dexLiquidityUsd, true)
-                                  : "—"}
-                              </div>
-                              <div className="mt-1 flex justify-end">
-                                <LiquidityWarningBadge
-                                  sizeVsLiquidityPct={offer.sizeVsLiquidityPct}
-                                />
-                              </div>
-                            </td>
-                            <td className="px-4 py-3.5">
-                              <div className="flex flex-wrap gap-1">
-                                {offer.isQuantumGuarded ? (
-                                  <QuantumBadge compact />
-                                ) : null}
-                                <span className="rounded-full border border-black/[0.08] bg-[#FAF9FD] px-2 py-0.5 text-[10px] text-[#4B4859]">
-                                  {offer.allowPartialFill ? "PARTIAL" : "AON"}
-                                </span>
-                                {offer.isPrivate ? (
-                                  <span className="rounded-full border border-[#FBCFE8] bg-[#FCE7F3] px-2 py-0.5 text-[10px] text-[#BE185D]">
-                                    PRIVATE
-                                  </span>
-                                ) : null}
-                              </div>
-                            </td>
-                            <td className="px-4 py-3.5 text-right text-[#747085]">
-                              {offer.status === "OPEN" ? (
-                                formatCountdown(offer.expiry, nowSec)
-                              ) : (
-                                <StatusBadge status={offer.status} />
-                              )}
-                            </td>
-                            <td className="px-4 py-3.5 text-right">
-                              <div className="flex justify-end gap-1.5">
-                                {canMakerCancel(offer) ? (
-                                  <button
-                                    type="button"
-                                    disabled={cancellingId === offer.id}
-                                    onClick={() => handleInlineCancel(offer)}
-                                    className="btn-danger cursor-pointer px-2.5 py-1 text-[11px]"
-                                  >
-                                    {cancellingId === offer.id
-                                      ? "..."
-                                      : "Cancel"}
-                                  </button>
-                                ) : null}
-                                <Link
-                                  href={`/deal/${offer.id}`}
-                                  className="btn-primary px-3 py-1 text-[11px]"
-                                >
-                                  {offer.status === "OPEN"
-                                    ? "Fill →"
-                                    : "View →"}
-                                </Link>
-                              </div>
-                            </td>
-                          </tr>
-                        );
-                      })
-                    )}
-                  </tbody>
-                </table>
-              </div>
-
-              {/* Recent On-Chain Settlements */}
-              <section className="overflow-hidden rounded-2xl border border-black/[0.08] bg-white/80 shadow-[0_14px_40px_-14px_rgba(124,58,237,0.12)] backdrop-blur-2xl">
-                <div className="flex items-center justify-between border-b border-black/[0.07] px-5 py-3.5">
-                  <div className="flex items-center gap-2.5">
-                    <span className="h-1.5 w-1.5 rounded-full bg-[#7C3AED]" />
-                    <h3 className="font-display text-sm font-bold tracking-[-0.02em] text-[#0B0B0F]">
-                      Recent On-Chain Settlements
-                    </h3>
-                  </div>
-                  <span className="font-mono text-[11px] text-[#747085]">
-                    Live OfferFilled Events · X Layer 196
-                  </span>
+                            {tab.count}
+                          </span>
+                        ) : null}
+                      </button>
+                    );
+                  })}
                 </div>
 
-                {desk.settlements.length === 0 ? (
-                  <div className="px-5 py-6 font-mono text-xs text-[#747085]">
-                    No OfferFilled settlements recorded yet on{" "}
-                    {truncateAddress(ESCROW_ADDRESS)}.
+                {/* Inline Filters when on Open Deals Tab */}
+                {activeTab === "open" ? (
+                  <div className="flex flex-wrap items-center gap-2">
+                    <input
+                      type="text"
+                      value={search}
+                      onChange={(e) => setSearch(e.target.value)}
+                      placeholder="Filter symbol, #ID, 0x..."
+                      aria-label="Filter open deals"
+                      className="w-44 rounded-full border border-white/[0.15] bg-[#1A1533]/90 px-3.5 py-1.5 font-mono text-[11px] text-[#F8F7FE] placeholder-[#B0A8D4] focus:border-[#C4B5FD] focus:outline-none sm:w-52"
+                    />
+                    <button
+                      type="button"
+                      onClick={() => setShowClosed((v) => !v)}
+                      className={`cursor-pointer rounded-full border px-3 py-1.5 font-mono text-[11px] font-semibold transition-colors ${
+                        showClosed
+                          ? "border-[#A78BFA]/45 bg-[#7C3AED]/25 text-[#EDE9FE]"
+                          : "border-white/[0.1] bg-white/[0.04] text-[#C4BFE0] hover:text-white"
+                      }`}
+                    >
+                      {showClosed ? "All States" : "+ Closed"}
+                    </button>
                   </div>
-                ) : (
+                ) : null}
+              </div>
+
+              {/* TAB 1: OPEN DEALS ORDERBOOK */}
+              {activeTab === "open" ? (
+                <div>
+                  <div className="flex flex-wrap items-center gap-1.5 border-b border-white/[0.08] px-4 py-2.5">
+                    {(
+                      [
+                        { id: "all", label: "All Pairs" },
+                        { id: "quantum", label: "ML-DSA-65 Quantum" },
+                        { id: "discounted", label: "Discounted" },
+                        { id: "usdg", label: "USDG" },
+                        { id: "okb", label: "OKB" },
+                      ] as const
+                    ).map((chip) => (
+                      <button
+                        key={chip.id}
+                        type="button"
+                        onClick={() => setFilter(chip.id)}
+                        className={`cursor-pointer rounded-full border px-3 py-1 font-mono text-[10.5px] font-semibold transition-colors ${
+                          filter === chip.id
+                            ? "border-[#A78BFA]/55 bg-[#7C3AED]/25 text-[#EDE9FE]"
+                            : "border-white/[0.1] bg-white/[0.04] text-[#C4BFE0] hover:border-[#A78BFA]/35 hover:text-white"
+                        }`}
+                      >
+                        {chip.label}
+                      </button>
+                    ))}
+                  </div>
+
                   <div className="overflow-x-auto">
-                    <table className="w-full min-w-[720px] border-collapse text-left font-mono text-xs tabular-nums">
+                    <table className="w-full min-w-[780px] border-collapse text-left">
                       <thead>
-                        <tr className="border-b border-black/[0.07] bg-[#FAF9FD] text-[10px] uppercase tracking-widest text-[#747085]">
-                          <th className="px-5 py-2.5">Deal</th>
-                          <th className="px-5 py-2.5">Taker</th>
-                          <th className="px-5 py-2.5 text-right">
-                            Sell Filled
+                        <tr className="border-b border-white/[0.09] bg-white/[0.025] font-mono text-[10px] uppercase tracking-widest text-[#9790B8]">
+                          <th className="px-4 py-3">Pair / ID</th>
+                          <th className="px-4 py-3 text-right">Size (Sell)</th>
+                          <th className="px-4 py-3 text-right">Ask (Quote)</th>
+                          <th className="px-4 py-3 text-right">
+                            OTC Price / Spread
                           </th>
-                          <th className="px-5 py-2.5 text-right">Quote Paid</th>
-                          <th className="px-5 py-2.5 text-right">
-                            Fee (0.50%)
-                          </th>
-                          <th className="px-5 py-2.5 text-right">Tx</th>
+                          <th className="px-4 py-3">Guard / Terms</th>
+                          <th className="px-4 py-3 text-right">Expiry</th>
+                          <th className="px-4 py-3 text-right">Action</th>
                         </tr>
                       </thead>
-                      <tbody className="divide-y divide-black/[0.06]">
-                        {desk.settlements.map((s) => (
-                          <tr
-                            key={`${s.txHash}-${s.offerId}`}
-                            className="hover:bg-[#F3E8FF]/35"
-                          >
-                            <td className="px-5 py-3 font-semibold text-[#0B0B0F]">
-                              <Link
-                                href={`/deal/${s.offerId}`}
-                                className="hover:text-[#7C3AED]"
-                              >
-                                #{s.offerId}
-                              </Link>
-                            </td>
-                            <td className="px-5 py-3 text-[#4B4859]">
-                              <a
-                                href={explorerAddressUrl(s.taker)}
-                                target="_blank"
-                                rel="noopener noreferrer"
-                                className="hover:text-[#7C3AED]"
-                              >
-                                {truncateAddress(s.taker)} ↗
-                              </a>
-                            </td>
-                            <td className="px-5 py-3 text-right text-[#0B0B0F]">
-                              {formatTokenAmount(
-                                s.fillSellAmount,
-                                s.sellDecimals
-                              )}{" "}
-                              {s.sellSymbol}
-                            </td>
-                            <td className="px-5 py-3 text-right text-[#0B0B0F]">
-                              {formatTokenAmount(s.buyPaid, s.buyDecimals)}{" "}
-                              {s.buySymbol}
-                            </td>
-                            <td className="px-5 py-3 text-right text-[#747085]">
-                              {formatTokenAmount(s.feeAmount, s.buyDecimals)}{" "}
-                              {s.buySymbol}
-                            </td>
-                            <td className="px-5 py-3 text-right">
-                              <a
-                                href={explorerTxUrl(s.txHash)}
-                                target="_blank"
-                                rel="noopener noreferrer"
-                                className="font-semibold text-[#7C3AED] hover:underline"
-                              >
-                                {truncateAddress(s.txHash, 6, 4)} ↗
-                              </a>
+                      <tbody className="divide-y divide-white/[0.07] font-mono text-xs tabular-nums">
+                        {openBookOffers.length === 0 ? (
+                          <tr>
+                            <td
+                              colSpan={7}
+                              className="px-4 py-10 text-center font-sans text-sm text-[#9790B8]"
+                            >
+                              {desk.summary.openCount === 0 && !showClosed
+                                ? "No open OTC offers on X Layer right now. Use the docked execution ticket on the right to post the first fixed-price deal."
+                                : "No deals match your active filter."}
                             </td>
                           </tr>
-                        ))}
+                        ) : (
+                          openBookOffers.map((offer) => {
+                            const remainingAskWei = computeRemainingAsk(offer);
+                            const isFocused =
+                              chartSource === "deal" &&
+                              selectedDealId === offer.id;
+
+                            return (
+                              <tr
+                                key={offer.id}
+                                onClick={() => {
+                                  setSelectedDealId(offer.id);
+                                  setChartSource("deal");
+                                }}
+                                className={`cursor-pointer transition-colors ${
+                                  isFocused
+                                    ? "bg-[#7C3AED]/18"
+                                    : "hover:bg-[#7C3AED]/10"
+                                }`}
+                              >
+                                <td className="px-4 py-3.5">
+                                  <div className="flex items-center gap-2.5">
+                                    <TokenAvatar
+                                      symbol={offer.sellToken.symbol}
+                                      address={offer.sellToken.address}
+                                      logoURI={offer.sellToken.logoURI}
+                                      size="sm"
+                                    />
+                                    <div>
+                                      <div className="flex items-center gap-1.5 font-display text-sm font-bold text-[#F6F5FC]">
+                                        <span>
+                                          {offer.sellToken.symbol} /{" "}
+                                          {offer.buyToken.symbol}
+                                        </span>
+                                        <span className="font-mono text-[11px] font-semibold text-[#C4B5FD]">
+                                          #{offer.id}
+                                        </span>
+                                      </div>
+                                      <div className="text-[10px] text-[#9790B8]">
+                                        {offer.sellToken.isNative
+                                          ? "Native OKB"
+                                          : truncateAddress(
+                                              offer.sellToken.address
+                                            )}
+                                      </div>
+                                    </div>
+                                  </div>
+                                </td>
+
+                                <td className="px-4 py-3.5 text-right">
+                                  <div className="font-semibold text-[#F6F5FC]">
+                                    {formatTokenAmount(
+                                      offer.status === "OPEN"
+                                        ? offer.remainingSellAmount
+                                        : offer.initialSellAmount,
+                                      offer.sellToken.decimals
+                                    )}{" "}
+                                    {offer.sellToken.symbol}
+                                  </div>
+                                  {offer.fillProgressPct > 0 ? (
+                                    <div className="text-[10px] text-[#9790B8]">
+                                      {offer.fillProgressPct.toFixed(0)}% filled
+                                    </div>
+                                  ) : null}
+                                </td>
+
+                                <td className="px-4 py-3.5 text-right">
+                                  <div className="font-semibold text-[#F6F5FC]">
+                                    {formatTokenAmount(
+                                      remainingAskWei,
+                                      offer.buyToken.decimals
+                                    )}{" "}
+                                    {offer.buyToken.symbol}
+                                  </div>
+                                  <div className="text-[10px] text-[#9790B8]">
+                                    {formatUsd(offer.dealValueUsd)}
+                                  </div>
+                                </td>
+
+                                <td className="px-4 py-3.5 text-right">
+                                  <div className="font-semibold text-[#F6F5FC]">
+                                    {offer.otcUnitPriceUsd !== null
+                                      ? formatUnitPrice(offer.otcUnitPriceUsd)
+                                      : `${formatQuoteRatio(offer.otcUnitPriceInQuote)} ${offer.buyToken.symbol}`}
+                                  </div>
+                                  <div className="mt-1 flex justify-end">
+                                    <SpreadBadge
+                                      spreadPct={offer.spreadPct}
+                                      compact
+                                    />
+                                  </div>
+                                </td>
+
+                                <td className="px-4 py-3.5">
+                                  <div className="flex flex-wrap items-center gap-1">
+                                    {offer.isQuantumGuarded ? (
+                                      <QuantumBadge compact />
+                                    ) : (
+                                      <span className="rounded-full border border-white/[0.1] bg-white/[0.04] px-2 py-0.5 text-[10px] text-[#C4BFE0]">
+                                        ECDSA
+                                      </span>
+                                    )}
+                                    <span className="rounded-full border border-white/[0.1] bg-white/[0.04] px-2 py-0.5 text-[10px] text-[#9790B8]">
+                                      {offer.allowPartialFill
+                                        ? "PARTIAL"
+                                        : "AON"}
+                                    </span>
+                                    {offer.isPrivate ? (
+                                      <span className="rounded-full border border-[#F472B6]/40 bg-[#EC4899]/18 px-2 py-0.5 text-[10px] text-[#FBCFE8]">
+                                        PRIVATE
+                                      </span>
+                                    ) : null}
+                                    <LiquidityWarningBadge
+                                      sizeVsLiquidityPct={
+                                        offer.sizeVsLiquidityPct
+                                      }
+                                    />
+                                  </div>
+                                </td>
+
+                                <td className="px-4 py-3.5 text-right text-[#C4BFE0]">
+                                  {offer.status === "OPEN" ? (
+                                    formatCountdown(offer.expiry, nowSec)
+                                  ) : (
+                                    <StatusBadge status={offer.status} />
+                                  )}
+                                </td>
+
+                                <td
+                                  className="px-4 py-3.5 text-right"
+                                  onClick={(e) => e.stopPropagation()}
+                                >
+                                  <div className="flex justify-end gap-1.5">
+                                    {canMakerCancel(offer) ? (
+                                      <button
+                                        type="button"
+                                        disabled={cancellingId === offer.id}
+                                        onClick={() =>
+                                          handleInlineCancel(offer)
+                                        }
+                                        className="btn-danger cursor-pointer px-2.5 py-1 text-[11px]"
+                                      >
+                                        {cancellingId === offer.id
+                                          ? "..."
+                                          : "Cancel"}
+                                      </button>
+                                    ) : null}
+                                    <Link
+                                      href={`/deal/${offer.id}`}
+                                      className={
+                                        offer.status === "OPEN"
+                                          ? "btn-primary px-3 py-1 text-[11px]"
+                                          : "btn-secondary px-3 py-1 text-[11px]"
+                                      }
+                                    >
+                                      {offer.status === "OPEN"
+                                        ? "Fill / Inspect ↗"
+                                        : "Inspect ↗"}
+                                    </Link>
+                                  </div>
+                                </td>
+                              </tr>
+                            );
+                          })
+                        )}
                       </tbody>
                     </table>
                   </div>
-                )}
-              </section>
-            </div>
-          )}
-        </section>
+                </div>
+              ) : null}
 
-        {/* SECTION 3 — Live Mainnet ML-DSA-65 Precompile Verifier Lab */}
-        <QuantumVerifierLab />
+              {/* TAB 2: MY OFFERS */}
+              {activeTab === "mine" ? (
+                <div>
+                  {!isConnected ? (
+                    <div className="px-6 py-12 text-center">
+                      <div className="font-display text-base font-bold text-[#F6F5FC]">
+                        Connect your wallet to manage your active and past OTC
+                        offers.
+                      </div>
+                      <p className="mt-1.5 text-xs text-[#9790B8]">
+                        Cancel any unfilled offer with 0% fee and instant 100%
+                        escrow refund—even on Quantum-Guarded offers.
+                      </p>
+                    </div>
+                  ) : myOffers.length === 0 ? (
+                    <div className="px-6 py-12 text-center">
+                      <div className="font-display text-base font-bold text-[#F6F5FC]">
+                        No offers found for {truncateAddress(address || "")}
+                      </div>
+                      <p className="mt-1.5 text-xs text-[#9790B8]">
+                        Offers you create or private deals assigned to your
+                        address will appear here.
+                      </p>
+                    </div>
+                  ) : (
+                    <div className="overflow-x-auto">
+                      <table className="w-full min-w-[740px] border-collapse text-left font-mono text-xs tabular-nums">
+                        <thead>
+                          <tr className="border-b border-white/[0.09] bg-white/[0.025] text-[10px] uppercase tracking-widest text-[#9790B8]">
+                            <th className="px-4 py-3">Deal</th>
+                            <th className="px-4 py-3">Status</th>
+                            <th className="px-4 py-3 text-right">Remaining</th>
+                            <th className="px-4 py-3 text-right">Asking</th>
+                            <th className="px-4 py-3">Guard</th>
+                            <th className="px-4 py-3 text-right">Actions</th>
+                          </tr>
+                        </thead>
+                        <tbody className="divide-y divide-white/[0.07]">
+                          {myOffers.map((offer) => (
+                            <tr
+                              key={offer.id}
+                              className="transition-colors hover:bg-[#7C3AED]/10"
+                            >
+                              <td className="px-4 py-3.5 font-bold text-[#F6F5FC]">
+                                <Link
+                                  href={`/deal/${offer.id}`}
+                                  className="hover:text-[#C4B5FD]"
+                                >
+                                  #{offer.id} · {offer.sellToken.symbol}/
+                                  {offer.buyToken.symbol}
+                                </Link>
+                              </td>
+                              <td className="px-4 py-3.5">
+                                <StatusBadge status={offer.status} />
+                              </td>
+                              <td className="px-4 py-3.5 text-right text-[#F6F5FC]">
+                                {formatTokenAmount(
+                                  offer.remainingSellAmount,
+                                  offer.sellToken.decimals
+                                )}{" "}
+                                {offer.sellToken.symbol}
+                              </td>
+                              <td className="px-4 py-3.5 text-right text-[#C4BFE0]">
+                                {formatTokenAmount(
+                                  computeRemainingAsk(offer),
+                                  offer.buyToken.decimals
+                                )}{" "}
+                                {offer.buyToken.symbol}
+                              </td>
+                              <td className="px-4 py-3.5">
+                                {offer.isQuantumGuarded ? (
+                                  <QuantumBadge compact />
+                                ) : (
+                                  <span className="text-[#9790B8]">ECDSA</span>
+                                )}
+                              </td>
+                              <td className="px-4 py-3.5 text-right">
+                                <div className="flex justify-end gap-2">
+                                  {canMakerCancel(offer) ? (
+                                    <button
+                                      type="button"
+                                      disabled={cancellingId === offer.id}
+                                      onClick={() => handleInlineCancel(offer)}
+                                      className="btn-danger cursor-pointer px-3 py-1 text-[11px]"
+                                    >
+                                      {cancellingId === offer.id
+                                        ? "Refunding..."
+                                        : "Cancel (0% Fee)"}
+                                    </button>
+                                  ) : null}
+                                  <Link
+                                    href={`/deal/${offer.id}`}
+                                    className="btn-secondary px-3 py-1 text-[11px]"
+                                  >
+                                    Ticket ↗
+                                  </Link>
+                                </div>
+                              </td>
+                            </tr>
+                          ))}
+                        </tbody>
+                      </table>
+                    </div>
+                  )}
+                </div>
+              ) : null}
 
-        {/* SECTION 4 — Scrollable Below-the-Fold Interactive Payoff Showcase */}
-        <PayoffShowcase
-          initialPrices={initialSpotPrices}
-          onApplyPreset={handleApplyPreset}
-        />
+              {/* TAB 3: SETTLEMENTS */}
+              {activeTab === "settlements" ? (
+                <div>
+                  {desk.settlements.length === 0 ? (
+                    <div className="px-5 py-10 text-center font-mono text-xs text-[#9790B8]">
+                      No OfferFilled settlements recorded yet on{" "}
+                      {truncateAddress(ESCROW_ADDRESS)}.
+                    </div>
+                  ) : (
+                    <div className="overflow-x-auto">
+                      <table className="w-full min-w-[700px] border-collapse text-left font-mono text-xs tabular-nums">
+                        <thead>
+                          <tr className="border-b border-white/[0.09] bg-white/[0.025] text-[10px] uppercase tracking-widest text-[#9790B8]">
+                            <th className="px-5 py-3">Deal</th>
+                            <th className="px-5 py-3">Taker</th>
+                            <th className="px-5 py-3 text-right">
+                              Sell Filled
+                            </th>
+                            <th className="px-5 py-3 text-right">Quote Paid</th>
+                            <th className="px-5 py-3 text-right">
+                              Fee (0.50%)
+                            </th>
+                            <th className="px-5 py-3 text-right">Tx</th>
+                          </tr>
+                        </thead>
+                        <tbody className="divide-y divide-white/[0.07]">
+                          {desk.settlements.map((s) => (
+                            <tr
+                              key={`${s.txHash}-${s.offerId}`}
+                              className="hover:bg-[#7C3AED]/10"
+                            >
+                              <td className="px-5 py-3.5 font-semibold text-[#F6F5FC]">
+                                <Link
+                                  href={`/deal/${s.offerId}`}
+                                  className="hover:text-[#C4B5FD]"
+                                >
+                                  #{s.offerId}
+                                </Link>
+                              </td>
+                              <td className="px-5 py-3.5 text-[#C4BFE0]">
+                                <a
+                                  href={explorerAddressUrl(s.taker)}
+                                  target="_blank"
+                                  rel="noopener noreferrer"
+                                  className="hover:text-[#C4B5FD]"
+                                >
+                                  {truncateAddress(s.taker)} ↗
+                                </a>
+                              </td>
+                              <td className="px-5 py-3.5 text-right text-[#F6F5FC]">
+                                {formatTokenAmount(
+                                  s.fillSellAmount,
+                                  s.sellDecimals
+                                )}{" "}
+                                {s.sellSymbol}
+                              </td>
+                              <td className="px-5 py-3.5 text-right text-[#F6F5FC]">
+                                {formatTokenAmount(s.buyPaid, s.buyDecimals)}{" "}
+                                {s.buySymbol}
+                              </td>
+                              <td className="px-5 py-3.5 text-right text-[#9790B8]">
+                                {formatTokenAmount(s.feeAmount, s.buyDecimals)}{" "}
+                                {s.buySymbol}
+                              </td>
+                              <td className="px-5 py-3.5 text-right">
+                                <a
+                                  href={explorerTxUrl(s.txHash)}
+                                  target="_blank"
+                                  rel="noopener noreferrer"
+                                  className="font-semibold text-[#C4B5FD] hover:underline"
+                                >
+                                  {truncateAddress(s.txHash, 6, 4)} ↗
+                                </a>
+                              </td>
+                            </tr>
+                          ))}
+                        </tbody>
+                      </table>
+                    </div>
+                  )}
+                </div>
+              ) : null}
+
+              {/* TAB 4: EMBEDDED QUANTUM VERIFIER LAB */}
+              {activeTab === "quantum" ? (
+                <QuantumVerifierLab embedded />
+              ) : null}
+            </section>
+          </div>
+
+          {/* RIGHT / DOCKED EXECUTION PANEL (Sticky on Desktop) */}
+          <aside
+            aria-label="OTC Execution Panel"
+            className="min-w-0 xl:sticky xl:top-[100px]"
+          >
+            {viewMode === "basic" ? (
+              <HeroSwapStage
+                docked
+                liveOffers={desk.offers}
+                initialSpotPrices={initialSpotPrices}
+                onDealCreated={refreshDesk}
+                onDraftChange={handleDraftChange}
+              />
+            ) : (
+              <CreateDealForm
+                onDealCreated={refreshDesk}
+                onDraftChange={handleDraftChange}
+              />
+            )}
+          </aside>
+        </div>
       </main>
     </div>
   );

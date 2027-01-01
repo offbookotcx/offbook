@@ -82,9 +82,13 @@ const DISCOUNTS: Array<{
 export function PayoffShowcase({
   initialPrices,
   onApplyPreset,
+  ctaLabel = "Use These Terms in Create Deal →",
+  showArchitectureBento = true,
 }: {
   initialPrices: Record<string, TokenPrice>;
   onApplyPreset: (payload: DealPrefillPayload) => void;
+  ctaLabel?: string;
+  showArchitectureBento?: boolean;
 }) {
   const sectionRef = useRef<HTMLDivElement>(null);
   const tiltRef = useRef<HTMLDivElement>(null);
@@ -165,7 +169,7 @@ export function PayoffShowcase({
       });
 
       gsap.to("[data-parallax='ticket']", {
-        y: -16,
+        y: -14,
         ease: "none",
         scrollTrigger: {
           trigger: "[data-reveal='payoff-split-wrap']",
@@ -175,22 +179,24 @@ export function PayoffShowcase({
         },
       });
 
-      gsap.from("[data-reveal='bento-card']", {
-        y: 28,
-        opacity: 0,
-        duration: 0.72,
-        stagger: 0.1,
-        ease: "power3.out",
-        scrollTrigger: {
-          trigger: "[data-reveal='bento-grid']",
-          start: "top 86%",
-          once: true,
-        },
-      });
+      if (showArchitectureBento) {
+        gsap.from("[data-reveal='bento-card']", {
+          y: 28,
+          opacity: 0,
+          duration: 0.72,
+          stagger: 0.1,
+          ease: "power3.out",
+          scrollTrigger: {
+            trigger: "[data-reveal='bento-grid']",
+            start: "top 86%",
+            once: true,
+          },
+        });
+      }
     }, container);
 
     return () => ctx.revert();
-  }, []);
+  }, [showArchitectureBento]);
 
   const sellTokenObj =
     SIM_TOKENS.find((t) => t.key === selectedToken) ?? SIM_TOKENS[0];
@@ -293,7 +299,7 @@ export function PayoffShowcase({
   return (
     <div
       ref={sectionRef}
-      className="mt-14 space-y-14 border-t border-black/[0.08] pt-12 pb-16"
+      className="mt-14 space-y-14 border-t border-white/[0.08] pt-12 pb-8"
     >
       {/* Section A: Interactive Deal Slip & X Card Preview */}
       <section className="space-y-6">
@@ -302,24 +308,24 @@ export function PayoffShowcase({
           className="flex flex-col gap-3 lg:flex-row lg:items-end lg:justify-between"
         >
           <div className="space-y-2">
-            <div className="inline-flex items-center gap-2 rounded-full border border-[#DDD6FE] bg-white/85 px-3 py-1 font-mono text-[11px] font-semibold tracking-wider text-[#6D28D9]">
-              <span className="h-1.5 w-1.5 rounded-full bg-[#7C3AED]" />
+            <div className="inline-flex items-center gap-2 rounded-full border border-[#A78BFA]/35 bg-[#7C3AED]/15 px-3 py-1 font-mono text-[11px] font-semibold tracking-wider text-[#DDD6FE]">
+              <span className="h-1.5 w-1.5 rounded-full bg-[#A78BFA]" />
               INTERACTIVE PREVIEW · LIVE X LAYER SPOT
             </div>
-            <h2 className="font-display text-3xl font-extrabold leading-[1.08] tracking-[-0.04em] text-[#0B0B0F] sm:text-4xl lg:text-[2.85rem]">
+            <h2 className="font-display text-3xl font-extrabold leading-[1.08] tracking-[-0.04em] text-[#F4F3FA] sm:text-4xl lg:text-[2.65rem]">
               What you mint in one click.
             </h2>
-            <p className="max-w-2xl text-sm font-medium text-[#4B4859] sm:text-base">
+            <p className="max-w-2xl text-sm font-medium text-[#B5B0CC] sm:text-base">
               Simulate any block size against live X Layer DEX liquidity—no
               wallet required. Every posted deal generates an atomic settlement
               ticket and shareable X/Telegram slip.
             </p>
           </div>
-          <div className="font-mono text-xs text-[#747085]">
+          <div className="font-mono text-xs text-[#8C86A8]">
             {sellSpotUsd !== null ? (
               <span>
                 Live {sellTokenObj.symbol}:{" "}
-                <span className="font-bold text-[#0B0B0F]">
+                <span className="font-bold text-[#F4F3FA]">
                   {formatUnitPrice(sellSpotUsd)}
                 </span>{" "}
                 {dexLiquidityUsd !== null
@@ -343,9 +349,9 @@ export function PayoffShowcase({
           >
             <div className="space-y-6">
               <div>
-                <div className="flex items-center justify-between text-xs font-semibold text-[#4B4859]">
+                <div className="flex items-center justify-between text-xs font-semibold text-[#B5B0CC]">
                   <span>Sell Asset (X Layer 196)</span>
-                  <span className="font-mono text-[11px] text-[#747085]">
+                  <span className="font-mono text-[11px] text-[#8C86A8]">
                     Quote: {quoteTokenObj.symbol}
                   </span>
                 </div>
@@ -359,8 +365,8 @@ export function PayoffShowcase({
                         onClick={() => setSelectedToken(t.key)}
                         className={`inline-flex cursor-pointer items-center justify-center gap-2 rounded-full border py-2.5 text-sm font-bold tracking-[-0.015em] transition-all active:scale-[0.975] ${
                           active
-                            ? "border-[#7C3AED]/55 bg-[#F3E8FF] text-[#6D28D9]"
-                            : "border-black/[0.08] bg-white/85 text-[#4B4859] hover:border-[#7C3AED]/30 hover:text-[#0B0B0F]"
+                            ? "border-[#A78BFA]/55 bg-[#7C3AED]/25 text-[#EDE9FE]"
+                            : "border-white/[0.1] bg-white/[0.04] text-[#B5B0CC] hover:border-[#A78BFA]/35 hover:text-white"
                         }`}
                       >
                         <TokenAvatar
@@ -378,10 +384,10 @@ export function PayoffShowcase({
 
               <div>
                 <div className="flex items-baseline justify-between">
-                  <span className="text-xs font-semibold text-[#4B4859]">
+                  <span className="text-xs font-semibold text-[#B5B0CC]">
                     Block Size (USD Value)
                   </span>
-                  <span className="font-display text-2xl font-extrabold tracking-[-0.03em] tabular-nums text-[#0B0B0F]">
+                  <span className="font-display text-2xl font-extrabold tracking-[-0.03em] tabular-nums text-[#F4F3FA]">
                     {formatUsd(sizeUsd)}
                   </span>
                 </div>
@@ -407,8 +413,8 @@ export function PayoffShowcase({
                         onClick={() => setSizeUsd(amt)}
                         className={`cursor-pointer rounded-full border px-3 py-1 font-mono text-[11px] font-semibold tabular-nums transition-colors ${
                           active
-                            ? "border-[#7C3AED]/50 bg-[#F3E8FF] text-[#6D28D9]"
-                            : "border-black/[0.08] bg-white/80 text-[#4B4859] hover:text-[#0B0B0F]"
+                            ? "border-[#A78BFA]/50 bg-[#7C3AED]/25 text-[#EDE9FE]"
+                            : "border-white/[0.1] bg-white/[0.04] text-[#B5B0CC] hover:text-white"
                         }`}
                       >
                         {formatUsd(amt, true)}
@@ -419,9 +425,9 @@ export function PayoffShowcase({
               </div>
 
               <div>
-                <div className="flex items-center justify-between text-xs font-semibold text-[#4B4859]">
+                <div className="flex items-center justify-between text-xs font-semibold text-[#B5B0CC]">
                   <span>Fixed Spread vs. DEX Spot</span>
-                  <span className="font-mono text-[11px] font-semibold text-[#6D28D9]">
+                  <span className="font-mono text-[11px] font-semibold text-[#C4B5FD]">
                     {formatSpreadLabel(discountPct)}
                   </span>
                 </div>
@@ -435,8 +441,8 @@ export function PayoffShowcase({
                         onClick={() => setDiscountKey(d.key)}
                         className={`cursor-pointer rounded-full border py-2 font-mono text-xs font-semibold tabular-nums transition-all active:scale-[0.975] ${
                           active
-                            ? "border-[#7C3AED]/50 bg-[#F3E8FF] text-[#6D28D9]"
-                            : "border-black/[0.08] bg-white/80 text-[#4B4859] hover:text-[#0B0B0F]"
+                            ? "border-[#A78BFA]/50 bg-[#7C3AED]/25 text-[#EDE9FE]"
+                            : "border-white/[0.1] bg-white/[0.04] text-[#B5B0CC] hover:text-white"
                         }`}
                       >
                         {d.label}
@@ -446,17 +452,17 @@ export function PayoffShowcase({
                 </div>
               </div>
 
-              <div className="rounded-2xl border border-black/[0.07] bg-[#FAF9FD] p-4">
+              <div className="rounded-2xl border border-white/[0.08] bg-white/[0.03] p-4">
                 <div className="flex items-center justify-between gap-2">
-                  <span className="text-xs font-semibold text-[#4B4859]">
+                  <span className="text-xs font-semibold text-[#B5B0CC]">
                     Size vs. X Layer DEX Depth
                   </span>
                   <span
                     className={`font-mono text-xs font-bold tabular-nums ${
                       computed.sizeVsLiqPct !== null &&
                       computed.sizeVsLiqPct > 10
-                        ? "text-[#BE185D]"
-                        : "text-[#6D28D9]"
+                        ? "text-[#F9A8D4]"
+                        : "text-[#C4B5FD]"
                     }`}
                   >
                     {computed.sizeVsLiqPct !== null
@@ -464,18 +470,18 @@ export function PayoffShowcase({
                       : "Unpriced on DEX"}
                   </span>
                 </div>
-                <div className="mt-2.5 h-2 w-full overflow-hidden rounded-full bg-black/[0.06]">
+                <div className="mt-2.5 h-2 w-full overflow-hidden rounded-full bg-white/[0.08]">
                   <div
                     className={`h-full rounded-full transition-all duration-300 ${
                       computed.sizeVsLiqPct !== null &&
                       computed.sizeVsLiqPct > 10
-                        ? "bg-gradient-to-r from-[#EC4899] to-[#BE123C]"
+                        ? "bg-gradient-to-r from-[#EC4899] to-[#F43F5E]"
                         : "bg-gradient-to-r from-[#7C3AED] to-[#D946EF]"
                     }`}
                     style={{ width: `${liqBarWidth}%` }}
                   />
                 </div>
-                <div className="mt-2 flex items-center justify-between font-mono text-[11px] tabular-nums text-[#747085]">
+                <div className="mt-2 flex items-center justify-between font-mono text-[11px] tabular-nums text-[#8C86A8]">
                   <span>
                     Indexed DEX Liq:{" "}
                     {dexLiquidityUsd !== null
@@ -492,11 +498,11 @@ export function PayoffShowcase({
               onClick={handleApplyToForm}
               className="btn-primary mt-6 w-full cursor-pointer px-5 py-3.5 text-sm"
             >
-              Use These Terms in Create Deal →
+              {ctaLabel}
             </button>
           </SpotlightCard>
 
-          {/* Right: 3D Pointer-Tilting Live Ticket & X Share Card Preview */}
+          {/* Right: 3D Pointer-Tilting Obsidian Deal Ticket Preview */}
           <div
             data-reveal="payoff-split"
             data-parallax="ticket"
@@ -507,7 +513,7 @@ export function PayoffShowcase({
               ref={tiltRef}
               onMouseMove={handleCardMouseMove}
               onMouseLeave={handleCardMouseLeave}
-              className="relative overflow-hidden rounded-3xl border border-black/[0.09] bg-gradient-to-br from-white/95 via-[#FDF2F8]/92 to-[#F3E8FF]/92 p-6 shadow-[0_28px_72px_-20px_rgba(124,58,237,0.25),inset_0_1px_0_rgba(255,255,255,0.95)] backdrop-blur-2xl transition-transform duration-200 ease-out sm:p-8"
+              className="relative overflow-hidden rounded-3xl border border-[#A78BFA]/25 bg-gradient-to-br from-[#120F22]/95 via-[#0E0B1A]/95 to-[#1B1030]/95 p-6 shadow-[0_32px_90px_-20px_rgba(0,0,0,0.85),0_0_60px_-20px_rgba(124,58,237,0.45),inset_0_1px_0_rgba(255,255,255,0.12)] backdrop-blur-2xl transition-transform duration-200 ease-out sm:p-8"
               style={{
                 transform: `rotateX(${tilt.rx}deg) rotateY(${tilt.ry}deg)`,
                 transformStyle: "preserve-3d",
@@ -515,9 +521,9 @@ export function PayoffShowcase({
             >
               <div
                 aria-hidden="true"
-                className="pointer-events-none absolute inset-0 opacity-80"
+                className="pointer-events-none absolute inset-0 opacity-90"
                 style={{
-                  background: `radial-gradient(520px circle at ${tilt.gx}% ${tilt.gy}%, rgba(124, 58, 237, 0.14), rgba(236, 72, 153, 0.06) 40%, transparent 70%)`,
+                  background: `radial-gradient(520px circle at ${tilt.gx}% ${tilt.gy}%, rgba(124, 58, 237, 0.24), rgba(217, 70, 239, 0.1) 42%, transparent 72%)`,
                 }}
               />
 
@@ -526,36 +532,36 @@ export function PayoffShowcase({
                   <div className="flex items-center gap-2.5">
                     {/* eslint-disable-next-line @next/next/no-img-element */}
                     <img
-                      src="/brand/offbook-logo-horizontal-light.png"
+                      src="/brand/offbook-logo-horizontal-dark.png"
                       alt="Offbook"
                       className="h-6 w-auto object-contain"
                     />
-                    <span className="text-black/20">/</span>
-                    <span className="font-mono text-xs font-medium text-[#747085]">
+                    <span className="text-white/20">/</span>
+                    <span className="font-mono text-xs font-medium text-[#9C96B5]">
                       X LAYER 196
                     </span>
-                    <span className="text-black/20">/</span>
-                    <span className="font-mono text-xs font-bold text-[#0B0B0F]">
+                    <span className="text-white/20">/</span>
+                    <span className="font-mono text-xs font-bold text-[#F4F3FA]">
                       PREVIEW SLIP
                     </span>
                   </div>
 
                   <div className="flex items-center gap-2">
-                    <span className="rounded-full border border-black/[0.08] bg-white/85 px-2.5 py-1 font-mono text-[10px] font-semibold tracking-wider text-[#4B4859]">
+                    <span className="rounded-full border border-white/[0.12] bg-white/[0.05] px-2.5 py-1 font-mono text-[10px] font-semibold tracking-wider text-[#B5B0CC]">
                       PARTIAL OK
                     </span>
-                    <span className="inline-flex items-center gap-1.5 rounded-full border border-[#DDD6FE] bg-[#F3E8FF] px-2.5 py-1 font-mono text-[10px] font-semibold tracking-wider text-[#6D28D9]">
-                      <span className="h-1.5 w-1.5 rounded-full bg-[#7C3AED]" />
+                    <span className="inline-flex items-center gap-1.5 rounded-full border border-[#A78BFA]/35 bg-[#7C3AED]/20 px-2.5 py-1 font-mono text-[10px] font-semibold tracking-wider text-[#DDD6FE]">
+                      <span className="h-1.5 w-1.5 rounded-full bg-[#A78BFA]" />
                       ATOMIC ESCROW
                     </span>
                   </div>
                 </div>
 
                 {/* 2-Sided Trade Ticket Body */}
-                <div className="rounded-2xl border border-black/[0.08] bg-white/90 p-5 sm:p-6">
+                <div className="rounded-2xl border border-white/[0.09] bg-[#080711]/85 p-5 sm:p-6">
                   <div className="grid grid-cols-1 items-center gap-4 sm:grid-cols-[1fr_auto_1fr]">
                     <div>
-                      <div className="font-mono text-[10px] font-semibold uppercase tracking-[0.14em] text-[#747085]">
+                      <div className="font-mono text-[10px] font-semibold uppercase tracking-[0.14em] text-[#8C86A8]">
                         SELLING
                       </div>
                       <div className="mt-2 flex items-center gap-2.5">
@@ -565,30 +571,30 @@ export function PayoffShowcase({
                           logoURI={getBuiltinLogoURI(sellTokenObj.address)}
                           size="lg"
                         />
-                        <div className="font-display text-3xl font-extrabold tracking-[-0.04em] tabular-nums text-[#0B0B0F] sm:text-4xl">
+                        <div className="font-display text-3xl font-extrabold tracking-[-0.04em] tabular-nums text-[#F4F3FA] sm:text-4xl">
                           {formatQty(computed.sellQty)}{" "}
-                          <span className="text-xl font-bold text-[#4B4859]">
+                          <span className="text-xl font-bold text-[#B5B0CC]">
                             {sellTokenObj.symbol}
                           </span>
                         </div>
                       </div>
-                      <div className="mt-1.5 font-mono text-xs tabular-nums text-[#747085]">
+                      <div className="mt-1.5 font-mono text-xs tabular-nums text-[#8C86A8]">
                         Spot Value {formatUsd(sizeUsd)}
                       </div>
                     </div>
 
-                    <div className="hidden font-display text-3xl font-light text-[#7C3AED] sm:block">
+                    <div className="hidden font-display text-3xl font-light text-[#A78BFA] sm:block">
                       →
                     </div>
 
                     <div className="sm:text-right">
-                      <div className="font-mono text-[10px] font-semibold uppercase tracking-[0.14em] text-[#747085]">
+                      <div className="font-mono text-[10px] font-semibold uppercase tracking-[0.14em] text-[#8C86A8]">
                         ASKING
                       </div>
                       <div className="mt-2 flex items-center gap-2.5 sm:justify-end">
-                        <div className="font-display text-3xl font-extrabold tracking-[-0.04em] tabular-nums text-[#0B0B0F] sm:text-4xl">
+                        <div className="font-display text-3xl font-extrabold tracking-[-0.04em] tabular-nums text-[#F4F3FA] sm:text-4xl">
                           {formatQty(computed.askQty)}{" "}
-                          <span className="text-xl font-bold text-[#4B4859]">
+                          <span className="text-xl font-bold text-[#B5B0CC]">
                             {quoteTokenObj.symbol}
                           </span>
                         </div>
@@ -599,28 +605,28 @@ export function PayoffShowcase({
                           size="lg"
                         />
                       </div>
-                      <div className="mt-1.5 font-mono text-xs font-semibold tabular-nums text-[#6D28D9]">
+                      <div className="mt-1.5 font-mono text-xs font-semibold tabular-nums text-[#C4B5FD]">
                         Net to Maker: {formatQty(computed.makerReceivesQuote)}{" "}
                         {quoteTokenObj.symbol}
                       </div>
                     </div>
                   </div>
 
-                  <div className="mt-5 flex flex-wrap items-center justify-between gap-3 border-t border-black/[0.07] pt-4">
-                    <span className="inline-flex items-center rounded-full border border-[#DDD6FE] bg-[#F3E8FF] px-3.5 py-1.5 font-mono text-xs font-bold tracking-wider text-[#6D28D9]">
+                  <div className="mt-5 flex flex-wrap items-center justify-between gap-3 border-t border-white/[0.08] pt-4">
+                    <span className="inline-flex items-center rounded-full border border-[#A78BFA]/35 bg-[#7C3AED]/20 px-3.5 py-1.5 font-mono text-xs font-bold tracking-wider text-[#DDD6FE]">
                       {formatSpreadLabel(discountPct)}
                     </span>
 
                     <div className="text-right">
-                      <div className="font-mono text-[10px] uppercase tracking-[0.12em] text-[#747085]">
+                      <div className="font-mono text-[10px] uppercase tracking-[0.12em] text-[#8C86A8]">
                         OTC UNIT PRICE
                       </div>
-                      <div className="mt-0.5 font-mono text-sm font-bold tabular-nums text-[#0B0B0F]">
+                      <div className="mt-0.5 font-mono text-sm font-bold tabular-nums text-[#F4F3FA]">
                         {computed.otcUnitUsd !== null
                           ? `${formatUnitPrice(computed.otcUnitUsd)} / ${sellTokenObj.symbol}`
                           : "—"}
                         {computed.otcUnitInQuote !== null ? (
-                          <span className="ml-2 text-xs font-normal text-[#747085]">
+                          <span className="ml-2 text-xs font-normal text-[#8C86A8]">
                             ({formatQuoteRatio(computed.otcUnitInQuote)}{" "}
                             {quoteTokenObj.symbol})
                           </span>
@@ -630,10 +636,10 @@ export function PayoffShowcase({
                   </div>
                 </div>
 
-                <div className="flex flex-wrap items-center justify-between gap-3 border-t border-black/[0.08] pt-4 font-mono text-[11px] text-[#4B4859]">
+                <div className="flex flex-wrap items-center justify-between gap-3 border-t border-white/[0.08] pt-4 font-mono text-[11px] text-[#9C96B5]">
                   <span>
                     SELL CA:{" "}
-                    <span className="font-bold text-[#0B0B0F]">
+                    <span className="font-bold text-[#F4F3FA]">
                       {sellTokenObj.isNative
                         ? "NATIVE OKB"
                         : truncateAddress(sellTokenObj.address, 6, 4)}
@@ -641,7 +647,7 @@ export function PayoffShowcase({
                   </span>
                   <span>
                     OUTPUT:{" "}
-                    <span className="font-bold text-[#6D28D9]">/deal/[id]</span>{" "}
+                    <span className="font-bold text-[#C4B5FD]">/deal/[id]</span>{" "}
                     + 1200×630 X/TG OG CARD
                   </span>
                   <span>0.50% FILL FEE · 0% CREATE/CANCEL</span>
@@ -653,94 +659,99 @@ export function PayoffShowcase({
       </section>
 
       {/* Section B: 3-Card Full-Width Bento Grid */}
-      <section className="space-y-6">
-        <div className="space-y-1.5">
-          <span className="font-mono text-[11px] font-semibold uppercase tracking-[0.14em] text-[#7C3AED]">
-            EXECUTION ARCHITECTURE
-          </span>
-          <h2 className="font-display text-3xl font-extrabold leading-[1.08] tracking-[-0.04em] text-[#0B0B0F] sm:text-4xl lg:text-[2.85rem]">
-            Why traders use Offbook over dumping the pool.
-          </h2>
-        </div>
+      {showArchitectureBento ? (
+        <section className="space-y-6">
+          <div className="space-y-1.5">
+            <span className="font-mono text-[11px] font-semibold uppercase tracking-[0.14em] text-[#C4B5FD]">
+              EXECUTION ARCHITECTURE
+            </span>
+            <h2 className="font-display text-3xl font-extrabold leading-[1.08] tracking-[-0.04em] text-[#F4F3FA] sm:text-4xl lg:text-[2.65rem]">
+              Why traders use Offbook over dumping the pool.
+            </h2>
+          </div>
 
-        <div
-          data-reveal="bento-grid"
-          className="grid grid-cols-1 gap-5 md:grid-cols-3"
-        >
-          <SpotlightCard data-reveal="bento-card" className="p-6">
-            <div className="flex items-center justify-between">
-              <span className="font-mono text-[11px] font-semibold tracking-wider text-[#7C3AED]">
-                01 · ZERO SLIPPAGE
-              </span>
-              <span className="rounded-full border border-[#DDD6FE] bg-[#F3E8FF] px-2.5 py-0.5 font-mono text-[10px] font-semibold text-[#6D28D9]">
-                FIXED PRICE
-              </span>
-            </div>
-            <h3 className="mt-4 font-display text-xl font-bold tracking-[-0.03em] text-[#0B0B0F]">
-              Fixed Price, Zero Slippage
-            </h3>
-            <p className="mt-2.5 text-sm leading-relaxed text-[#4B4859]">
-              Lock your exact exit price before a buyer touches your tokens. No
-              sandwich bots, no multi-hop routing loss, and zero red candles
-              printed on the DEX chart.
-            </p>
-          </SpotlightCard>
+          <div
+            data-reveal="bento-grid"
+            className="grid grid-cols-1 gap-5 md:grid-cols-3"
+          >
+            <SpotlightCard data-reveal="bento-card" className="p-6">
+              <div className="flex items-center justify-between">
+                <span className="font-mono text-[11px] font-semibold tracking-wider text-[#C4B5FD]">
+                  01 · ZERO SLIPPAGE
+                </span>
+                <span className="rounded-full border border-[#A78BFA]/35 bg-[#7C3AED]/20 px-2.5 py-0.5 font-mono text-[10px] font-semibold text-[#DDD6FE]">
+                  FIXED PRICE
+                </span>
+              </div>
+              <h3 className="mt-4 font-display text-xl font-bold tracking-[-0.03em] text-[#F4F3FA]">
+                Fixed Price, Zero Slippage
+              </h3>
+              <p className="mt-2.5 text-sm leading-relaxed text-[#B5B0CC]">
+                Lock your exact exit price before a buyer touches your tokens.
+                No sandwich bots, no multi-hop routing loss, and zero red
+                candles printed on the DEX chart.
+              </p>
+            </SpotlightCard>
 
-          <SpotlightCard data-reveal="bento-card" className="p-6">
-            <div className="flex items-center justify-between">
-              <span className="font-mono text-[11px] font-semibold tracking-wider text-[#7C3AED]">
-                02 · DISTRIBUTION
-              </span>
-              <span className="rounded-full border border-[#FBCFE8] bg-[#FCE7F3] px-2.5 py-0.5 font-mono text-[10px] font-semibold text-[#BE185D]">
-                PUBLIC OR PRIVATE
-              </span>
-            </div>
-            <h3 className="mt-4 font-display text-xl font-bold tracking-[-0.03em] text-[#0B0B0F]">
-              Shareable Link + Private Counterparty Mode
-            </h3>
-            <p className="mt-2.5 text-sm leading-relaxed text-[#4B4859]">
-              Post publicly to the open X Layer desk or lock a deal to a single{" "}
-              <span className="font-mono font-semibold text-[#0B0B0F]">0x</span>{" "}
-              buyer address. Every offer mints an instant{" "}
-              <span className="font-mono font-semibold text-[#0B0B0F]">
-                /deal/[id]
-              </span>{" "}
-              ticket and live X/Telegram OpenGraph slip.
-            </p>
-          </SpotlightCard>
+            <SpotlightCard data-reveal="bento-card" className="p-6">
+              <div className="flex items-center justify-between">
+                <span className="font-mono text-[11px] font-semibold tracking-wider text-[#C4B5FD]">
+                  02 · DISTRIBUTION
+                </span>
+                <span className="rounded-full border border-[#F472B6]/35 bg-[#EC4899]/18 px-2.5 py-0.5 font-mono text-[10px] font-semibold text-[#FBCFE8]">
+                  PUBLIC OR PRIVATE
+                </span>
+              </div>
+              <h3 className="mt-4 font-display text-xl font-bold tracking-[-0.03em] text-[#F4F3FA]">
+                Shareable Link + Private Counterparty Mode
+              </h3>
+              <p className="mt-2.5 text-sm leading-relaxed text-[#B5B0CC]">
+                Post publicly to the open X Layer desk or lock a deal to a
+                single{" "}
+                <span className="font-mono font-semibold text-[#F4F3FA]">
+                  0x
+                </span>{" "}
+                buyer address. Every offer mints an instant{" "}
+                <span className="font-mono font-semibold text-[#F4F3FA]">
+                  /deal/[id]
+                </span>{" "}
+                ticket and live X/Telegram OpenGraph slip.
+              </p>
+            </SpotlightCard>
 
-          <SpotlightCard data-reveal="bento-card" className="p-6">
-            <div className="flex items-center justify-between">
-              <span className="font-mono text-[11px] font-semibold tracking-wider text-[#7C3AED]">
-                03 · ZERO ADMIN CUSTODY
-              </span>
-              <a
-                href={explorerAddressUrl(ESCROW_ADDRESS)}
-                target="_blank"
-                rel="noopener noreferrer"
-                className="rounded-full border border-black/[0.08] bg-white px-2.5 py-0.5 font-mono text-[10px] font-semibold text-[#4B4859] hover:text-[#0B0B0F]"
-              >
-                {truncateAddress(ESCROW_ADDRESS)} ↗
-              </a>
-            </div>
-            <h3 className="mt-4 font-display text-xl font-bold tracking-[-0.03em] text-[#0B0B0F]">
-              Non-Custodial Hybrid PQ Escrow
-            </h3>
-            <p className="mt-2.5 text-sm leading-relaxed text-[#4B4859]">
-              Verified on X Layer 196 with optional native{" "}
-              <span className="font-mono font-semibold text-[#0B0B0F]">
-                ML-DSA-65
-              </span>{" "}
-              precompile verification. Zero admin sweep keys, 0% create fee,
-              instant 100% maker refund on{" "}
-              <span className="font-mono font-semibold text-[#0B0B0F]">
-                cancelOffer()
-              </span>
-              , and a flat 0.50% fee on settled fills only.
-            </p>
-          </SpotlightCard>
-        </div>
-      </section>
+            <SpotlightCard data-reveal="bento-card" className="p-6">
+              <div className="flex items-center justify-between">
+                <span className="font-mono text-[11px] font-semibold tracking-wider text-[#C4B5FD]">
+                  03 · ZERO ADMIN CUSTODY
+                </span>
+                <a
+                  href={explorerAddressUrl(ESCROW_ADDRESS)}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className="rounded-full border border-white/[0.1] bg-white/[0.05] px-2.5 py-0.5 font-mono text-[10px] font-semibold text-[#B5B0CC] hover:text-white"
+                >
+                  {truncateAddress(ESCROW_ADDRESS)} ↗
+                </a>
+              </div>
+              <h3 className="mt-4 font-display text-xl font-bold tracking-[-0.03em] text-[#F4F3FA]">
+                Non-Custodial Hybrid PQ Escrow
+              </h3>
+              <p className="mt-2.5 text-sm leading-relaxed text-[#B5B0CC]">
+                Verified on X Layer 196 with optional native{" "}
+                <span className="font-mono font-semibold text-[#F4F3FA]">
+                  ML-DSA-65
+                </span>{" "}
+                precompile verification. Zero admin sweep keys, 0% create fee,
+                instant 100% maker refund on{" "}
+                <span className="font-mono font-semibold text-[#F4F3FA]">
+                  cancelOffer()
+                </span>
+                , and a flat 0.50% fee on settled fills only.
+              </p>
+            </SpotlightCard>
+          </div>
+        </section>
+      ) : null}
     </div>
   );
 }

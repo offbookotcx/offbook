@@ -1,5 +1,4 @@
-import { DeskClient } from "@/components/DeskClient";
-import type { DeskViewMode } from "@/components/DeskHeader";
+import { LandingClient } from "@/components/LandingClient";
 import {
   NATIVE_TOKEN_ADDRESS,
   USDG_ADDRESS,
@@ -11,23 +10,16 @@ import { readTokenCaConfig } from "@/lib/token-config";
 
 export const dynamic = "force-dynamic";
 
-export default async function HomePage({
-  searchParams,
-}: {
-  searchParams: Promise<{ view?: string }>;
-}) {
-  const [desk, spotPrices, tokenCaConfig, params] = await Promise.all([
+export default async function HomePage() {
+  const [desk, spotPrices, tokenCaConfig] = await Promise.all([
     fetchDeskState(),
     fetchTokenPrices([NATIVE_TOKEN_ADDRESS, WOKB_ADDRESS, USDG_ADDRESS]),
     readTokenCaConfig(),
-    searchParams,
   ]);
-  const initialView: DeskViewMode = params.view === "pro" ? "pro" : "basic";
 
   return (
-    <DeskClient
+    <LandingClient
       initialDesk={desk}
-      initialView={initialView}
       initialSpotPrices={spotPrices}
       initialTokenCa={tokenCaConfig}
     />

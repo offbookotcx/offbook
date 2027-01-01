@@ -141,12 +141,14 @@ export function HeroSwapStage({
   prefill,
   onDealCreated,
   onDraftChange,
+  docked = false,
 }: {
   liveOffers: HydratedOffer[];
   initialSpotPrices: Record<string, TokenPrice>;
   prefill?: DealPrefillPayload | null;
   onDealCreated?: () => void;
   onDraftChange?: (draft: HeroSwapDraftChange) => void;
+  docked?: boolean;
 }) {
   const { address, isConnected } = useAccount();
   const chainId = useChainId();
@@ -883,62 +885,76 @@ export function HeroSwapStage({
     <div
       id="hero-swap"
       ref={stageRef}
-      onMouseMove={handleStageMouseMove}
-      onMouseLeave={handleStageMouseLeave}
-      className="relative mx-auto w-full max-w-[940px] scroll-mt-20 px-1 py-4 sm:px-6 lg:px-16 lg:py-8"
+      onMouseMove={docked ? undefined : handleStageMouseMove}
+      onMouseLeave={docked ? undefined : handleStageMouseLeave}
+      className={
+        docked
+          ? "relative w-full scroll-mt-24"
+          : "relative mx-auto w-full max-w-[940px] scroll-mt-20 px-1 py-4 sm:px-6 lg:px-16 lg:py-8"
+      }
     >
       {/* Luminous Violet-Periwinkle-Pink Atmospheric Aura behind Dark Center Card */}
-      <div
-        aria-hidden="true"
-        className="hero-stage-aura pointer-events-none absolute inset-x-8 inset-y-2 rounded-full"
-      />
+      {!docked ? (
+        <div
+          aria-hidden="true"
+          className="hero-stage-aura pointer-events-none absolute inset-x-8 inset-y-2 rounded-full"
+        />
+      ) : null}
 
       {/* Satellite Card 1 — Bottom-Left (From / Selling Asset) */}
-      <div
-        ref={leftCardRef}
-        className={`hidden lg:block lg:absolute lg:bottom-5 lg:left-0 lg:w-[265px] ${
-          hoveredSatellite === "sell" ? "lg:z-30" : "lg:z-10"
-        }`}
-      >
-        <FloatingAssetCard
-          variant="sell"
-          tokenAddress={sellState.meta.address}
-          symbol={sellState.meta.symbol}
-          logoURI={sellState.meta.logoURI}
-          spotPriceUsd={sellState.price.priceUsd}
-          liquidityUsd={sellState.price.liquidityUsd}
-          isHovered={hoveredSatellite === "sell"}
-          onHoverChange={(h) => setHoveredSatellite(h ? "sell" : null)}
-        />
-      </div>
+      {!docked ? (
+        <div
+          ref={leftCardRef}
+          className={`hidden lg:block lg:absolute lg:bottom-5 lg:left-0 lg:w-[265px] ${
+            hoveredSatellite === "sell" ? "lg:z-30" : "lg:z-10"
+          }`}
+        >
+          <FloatingAssetCard
+            variant="sell"
+            tokenAddress={sellState.meta.address}
+            symbol={sellState.meta.symbol}
+            logoURI={sellState.meta.logoURI}
+            spotPriceUsd={sellState.price.priceUsd}
+            liquidityUsd={sellState.price.liquidityUsd}
+            isHovered={hoveredSatellite === "sell"}
+            onHoverChange={(h) => setHoveredSatellite(h ? "sell" : null)}
+          />
+        </div>
+      ) : null}
 
       {/* Satellite Card 2 — Top-Right (To / Asking Asset) */}
-      <div
-        ref={rightCardRef}
-        className={`hidden lg:block lg:absolute lg:top-6 lg:right-0 lg:w-[260px] ${
-          hoveredSatellite === "buy" ? "lg:z-30" : "lg:z-10"
-        }`}
-      >
-        <FloatingAssetCard
-          variant="buy"
-          tokenAddress={buyState.meta.address}
-          symbol={buyState.meta.symbol}
-          logoURI={buyState.meta.logoURI}
-          spotPriceUsd={buyState.price.priceUsd}
-          liquidityUsd={buyState.price.liquidityUsd}
-          balanceLabel={buyBalanceFormatted}
-          spreadPct={spreadPct}
-          isHovered={hoveredSatellite === "buy"}
-          onHoverChange={(h) => setHoveredSatellite(h ? "buy" : null)}
-        />
-      </div>
+      {!docked ? (
+        <div
+          ref={rightCardRef}
+          className={`hidden lg:block lg:absolute lg:top-6 lg:right-0 lg:w-[260px] ${
+            hoveredSatellite === "buy" ? "lg:z-30" : "lg:z-10"
+          }`}
+        >
+          <FloatingAssetCard
+            variant="buy"
+            tokenAddress={buyState.meta.address}
+            symbol={buyState.meta.symbol}
+            logoURI={buyState.meta.logoURI}
+            spotPriceUsd={buyState.price.priceUsd}
+            liquidityUsd={buyState.price.liquidityUsd}
+            balanceLabel={buyBalanceFormatted}
+            spreadPct={spreadPct}
+            isHovered={hoveredSatellite === "buy"}
+            onHoverChange={(h) => setHoveredSatellite(h ? "buy" : null)}
+          />
+        </div>
+      ) : null}
 
-      {/* Centerpiece Dark-Glass OTC Swap Card */}
+      {/* Centerpiece / Docked Dark-Glass OTC Swap Card */}
       <div
-        className={`relative z-20 mx-auto w-full max-w-[470px] rounded-[28px] border bg-gradient-to-b from-[#0A0E1A] via-[#0D1120] to-[#080B14] p-5 text-white transition-all duration-300 sm:p-6 ${
+        className={`relative z-20 w-full border bg-gradient-to-b from-[#1E183A] via-[#1B1634] to-[#17122D] text-white transition-all duration-300 ${
+          docked
+            ? "rounded-2xl p-4 sm:p-5"
+            : "mx-auto max-w-[470px] rounded-[28px] p-5 sm:p-6"
+        } ${
           quantumGuard
-            ? "border-[#A855F7]/65 shadow-[0_32px_90px_-18px_rgba(124,58,237,0.6),0_0_48px_-8px_rgba(217,70,239,0.38),inset_0_1px_0_rgba(216,180,254,0.35)]"
-            : "border-white/[0.12] shadow-[0_32px_90px_-20px_rgba(30,27,75,0.45),0_12px_32px_-12px_rgba(124,58,237,0.28),inset_0_1px_0_rgba(255,255,255,0.14)]"
+            ? "border-[#A855F7]/70 shadow-[0_24px_70px_-18px_rgba(124,58,237,0.55),0_0_40px_-8px_rgba(217,70,239,0.34),inset_0_1px_0_rgba(216,180,254,0.35)]"
+            : "border-white/[0.16] shadow-[0_24px_70px_-20px_rgba(10,7,26,0.7),inset_0_1px_0_rgba(255,255,255,0.16)]"
         }`}
       >
         {/* Card Header */}
@@ -1006,7 +1022,7 @@ export function HeroSwapStage({
                         ? `/deal/${createdReceipt.offerId}#pq=${createdReceipt.quantumPassFragment}`
                         : `/deal/${createdReceipt.offerId}`
                     }
-                    className="rounded-full bg-white px-3 py-1 font-mono text-[11px] font-bold text-[#0B0B0F] hover:bg-white/90"
+                    className="rounded-full border border-[#A78BFA]/50 bg-[#7C3AED] px-3 py-1 font-mono text-[11px] font-bold text-white hover:bg-[#8B5CF6]"
                   >
                     Open Ticket ↗
                   </Link>
@@ -1116,7 +1132,7 @@ export function HeroSwapStage({
 
           {/* Dark Token Selector Popover for FROM */}
           {openSelector === "sell" ? (
-            <div className="absolute right-0 left-0 top-full z-40 mt-2 rounded-2xl border border-white/15 bg-[#0C1020] p-3 shadow-[0_24px_60px_rgba(0,0,0,0.75)]">
+            <div className="absolute right-0 left-0 top-full z-40 mt-2 rounded-2xl border border-white/[0.18] bg-[#1E183A] p-3 shadow-[0_24px_60px_rgba(10,7,26,0.78)]">
               <div className="flex items-center justify-between pb-2 text-[11px] font-semibold text-white/60">
                 <span>Select Sell Token (X Layer 196)</span>
                 <button
@@ -1275,7 +1291,7 @@ export function HeroSwapStage({
 
           {/* Dark Token Selector Popover for TO */}
           {openSelector === "buy" ? (
-            <div className="absolute right-0 left-0 top-full z-40 mt-2 rounded-2xl border border-white/15 bg-[#0C1020] p-3 shadow-[0_24px_60px_rgba(0,0,0,0.75)]">
+            <div className="absolute right-0 left-0 top-full z-40 mt-2 rounded-2xl border border-white/[0.18] bg-[#1E183A] p-3 shadow-[0_24px_60px_rgba(10,7,26,0.78)]">
               <div className="flex items-center justify-between pb-2 text-[11px] font-semibold text-white/60">
                 <span>Select Quote Asset (X Layer 196)</span>
                 <button
@@ -1334,7 +1350,7 @@ export function HeroSwapStage({
         </div>
 
         {/* Bottom Dark Quote / Live Match & Deal Terms Well */}
-        <div className="mt-3 space-y-2.5 rounded-[18px] border border-white/[0.07] bg-black/55 p-3.5">
+        <div className="mt-3 space-y-2.5 rounded-[18px] border border-white/[0.11] bg-[#141028]/80 p-3.5">
           {/* Live On-Chain Match Row */}
           {matchedLiveOffer ? (
             <div className="flex flex-wrap items-center justify-between gap-2 rounded-xl border border-[#818CF8]/35 bg-[#4F46E5]/18 px-3 py-2">
@@ -1495,26 +1511,28 @@ export function HeroSwapStage({
       </div>
 
       {/* Mobile / Tablet Responsive Grid for the 2 Satellite Cards (Zero Overlap) */}
-      <div className="mt-4 grid grid-cols-1 gap-3 sm:grid-cols-2 lg:hidden">
-        <FloatingAssetCard
-          variant="sell"
-          tokenAddress={sellState.meta.address}
-          symbol={sellState.meta.symbol}
-          logoURI={sellState.meta.logoURI}
-          spotPriceUsd={sellState.price.priceUsd}
-          liquidityUsd={sellState.price.liquidityUsd}
-        />
-        <FloatingAssetCard
-          variant="buy"
-          tokenAddress={buyState.meta.address}
-          symbol={buyState.meta.symbol}
-          logoURI={buyState.meta.logoURI}
-          spotPriceUsd={buyState.price.priceUsd}
-          liquidityUsd={buyState.price.liquidityUsd}
-          balanceLabel={buyBalanceFormatted}
-          spreadPct={spreadPct}
-        />
-      </div>
+      {!docked ? (
+        <div className="mt-4 grid grid-cols-1 gap-3 sm:grid-cols-2 lg:hidden">
+          <FloatingAssetCard
+            variant="sell"
+            tokenAddress={sellState.meta.address}
+            symbol={sellState.meta.symbol}
+            logoURI={sellState.meta.logoURI}
+            spotPriceUsd={sellState.price.priceUsd}
+            liquidityUsd={sellState.price.liquidityUsd}
+          />
+          <FloatingAssetCard
+            variant="buy"
+            tokenAddress={buyState.meta.address}
+            symbol={buyState.meta.symbol}
+            logoURI={buyState.meta.logoURI}
+            spotPriceUsd={buyState.price.priceUsd}
+            liquidityUsd={buyState.price.liquidityUsd}
+            balanceLabel={buyBalanceFormatted}
+            spreadPct={spreadPct}
+          />
+        </div>
+      ) : null}
 
       <WalletModal open={walletOpen} onClose={() => setWalletOpen(false)} />
     </div>

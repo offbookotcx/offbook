@@ -641,7 +641,7 @@ export function DealTicketClient({
 
   if (!offer) {
     return (
-      <div className="relative min-h-screen text-[#0B0B0F]">
+      <div className="relative min-h-screen text-[#F4F3FA]">
         <div
           aria-hidden="true"
           className="hero-mesh pointer-events-none absolute inset-x-0 top-0 h-[420px]"
@@ -649,18 +649,21 @@ export function DealTicketClient({
         <DeskHeader initialTokenCa={initialTokenCa} />
         <main className="relative z-10 mx-auto w-full max-w-[1680px] px-4 py-14 sm:px-6 lg:px-10">
           <SpotlightCard className="mx-auto max-w-2xl p-10 text-center">
-            <div className="font-mono text-xs font-semibold uppercase tracking-widest text-[#BE123C]">
+            <div className="font-mono text-xs font-semibold uppercase tracking-widest text-[#FDA4AF]">
               Deal Not Found
             </div>
-            <h1 className="mt-2 font-display text-3xl font-extrabold tracking-[-0.035em] text-[#0B0B0F]">
+            <h1 className="mt-2 font-display text-3xl font-extrabold tracking-[-0.035em] text-[#F4F3FA]">
               This deal ID does not exist on Offbook.
             </h1>
-            <p className="mt-2 text-sm text-[#4B4859]">
+            <p className="mt-2 text-sm text-[#B5B0CC]">
               Verify the deal link or browse live X Layer Mainnet (196) offers
-              on the main desk.
+              in the OTC terminal.
             </p>
-            <Link href="/" className="btn-primary mt-6 px-5 py-2.5 text-xs">
-              ← Back to Desk
+            <Link
+              href="/terminal"
+              className="btn-primary mt-6 px-5 py-2.5 text-xs"
+            >
+              ← Back to Terminal
             </Link>
           </SpotlightCard>
         </main>
@@ -729,7 +732,7 @@ export function DealTicketClient({
         buyRequiredWei <= 0n));
 
   return (
-    <div className="relative min-h-screen text-[#0B0B0F]">
+    <div className="relative min-h-screen text-[#F4F3FA]">
       <div
         aria-hidden="true"
         className="hero-mesh pointer-events-none absolute inset-x-0 top-0 h-[440px]"
@@ -743,22 +746,22 @@ export function DealTicketClient({
         {/* Top Action Bar */}
         <div
           data-ticket-reveal
-          className="flex flex-wrap items-center justify-between gap-4 border-b border-black/[0.08] pb-5"
+          className="flex flex-wrap items-center justify-between gap-4 border-b border-white/[0.08] pb-5"
         >
           <div className="flex flex-wrap items-center gap-3">
-            <Link href="/" className="btn-secondary px-4 py-2 text-xs">
-              ← Back to Desk
+            <Link href="/terminal" className="btn-secondary px-4 py-2 text-xs">
+              ← Back to Terminal
             </Link>
-            <h1 className="font-display text-3xl font-extrabold leading-[1.08] tracking-[-0.04em] tabular-nums text-[#0B0B0F] sm:text-4xl lg:text-[2.85rem]">
+            <h1 className="font-display text-3xl font-extrabold leading-[1.08] tracking-[-0.04em] tabular-nums text-[#F4F3FA] sm:text-4xl lg:text-[2.65rem]">
               Deal #{offer.id}
             </h1>
             <StatusBadge status={offer.status} />
             {offer.isQuantumGuarded ? <QuantumBadge /> : null}
-            <span className="rounded-full border border-black/[0.08] bg-white/85 px-2.5 py-1 font-mono text-[11px] font-semibold uppercase tracking-wider text-[#4B4859]">
+            <span className="rounded-full border border-white/[0.1] bg-white/[0.05] px-2.5 py-1 font-mono text-[11px] font-semibold uppercase tracking-wider text-[#B5B0CC]">
               {offer.allowPartialFill ? "PARTIAL OK" : "ALL-OR-NONE"}
             </span>
             {offer.isPrivate ? (
-              <span className="rounded-full border border-[#FBCFE8] bg-[#FCE7F3] px-2.5 py-1 font-mono text-[11px] font-semibold uppercase tracking-wider text-[#BE185D]">
+              <span className="rounded-full border border-[#F472B6]/40 bg-[#EC4899]/18 px-2.5 py-1 font-mono text-[11px] font-semibold uppercase tracking-wider text-[#FBCFE8]">
                 PRIVATE
               </span>
             ) : null}
@@ -776,7 +779,7 @@ export function DealTicketClient({
               href={shareOnXUrl}
               target="_blank"
               rel="noopener noreferrer"
-              className="btn-secondary px-4 py-2 text-xs text-[#4B4859] hover:text-[#0B0B0F]"
+              className="btn-secondary px-4 py-2 text-xs"
             >
               Share on X ↗
             </a>
@@ -787,7 +790,7 @@ export function DealTicketClient({
         {offer.isQuantumGuarded ? (
           <section
             data-ticket-reveal
-            className="mt-5 rounded-3xl border border-[#7C3AED]/30 bg-gradient-to-br from-[#0B0F1E] via-[#13112B] to-[#1D1236] p-5 text-white shadow-[0_24px_60px_-18px_rgba(124,58,237,0.4)] sm:p-6"
+            className="mt-5 rounded-3xl border border-[#A78BFA]/35 bg-gradient-to-br from-[#1E183A] via-[#261D48] to-[#2C1E52] p-5 text-white shadow-[0_24px_60px_-18px_rgba(124,58,237,0.42)] sm:p-6"
           >
             <div className="flex flex-wrap items-start justify-between gap-3 border-b border-white/[0.1] pb-4">
               <div>
@@ -945,7 +948,7 @@ export function DealTicketClient({
                     <button
                       type="button"
                       onClick={() => handleCopy("mintedPass", mintedPassUrl)}
-                      className="cursor-pointer rounded-full bg-white px-3 py-1 text-[11px] font-bold text-[#0B0B0F]"
+                      className="cursor-pointer rounded-full border border-[#34D399]/50 bg-[#10B981]/25 px-3 py-1 text-[11px] font-bold text-[#D1FAE5] hover:bg-[#10B981]/35"
                     >
                       {copiedTarget === "mintedPass"
                         ? "Copied Pass Link"
@@ -964,7 +967,7 @@ export function DealTicketClient({
           className="mt-5 grid grid-cols-1 gap-4 sm:grid-cols-2"
         >
           <SpotlightCard className="p-4 sm:p-5">
-            <div className="flex items-center justify-between font-mono text-[10px] font-semibold uppercase tracking-widest text-[#747085]">
+            <div className="flex items-center justify-between font-mono text-[10px] font-semibold uppercase tracking-widest text-[#8C86A8]">
               <span>Sell Token Verification</span>
               <span>{offer.sellToken.decimals} decimals</span>
             </div>
@@ -976,22 +979,22 @@ export function DealTicketClient({
                   logoURI={offer.sellToken.logoURI}
                   size="md"
                 />
-                <span className="font-display text-lg font-extrabold tracking-[-0.02em] text-[#0B0B0F]">
+                <span className="font-display text-lg font-extrabold tracking-[-0.02em] text-[#F4F3FA]">
                   {offer.sellToken.symbol}
                 </span>
               </div>
-              <span className="truncate text-xs font-medium text-[#747085]">
+              <span className="truncate text-xs font-medium text-[#8C86A8]">
                 {offer.sellToken.name}
               </span>
             </div>
             <div className="mt-2.5 flex flex-wrap items-center justify-between gap-2 font-mono text-xs">
               {offer.sellToken.isNative ? (
-                <span className="font-semibold text-[#6D28D9]">
+                <span className="font-semibold text-[#C4B5FD]">
                   Native OKB · X Layer Gas Asset
                 </span>
               ) : (
                 <>
-                  <span className="tabular-nums text-[#4B4859]">
+                  <span className="tabular-nums text-[#B5B0CC]">
                     {truncateAddress(offer.sellToken.address, 10, 8)}
                   </span>
                   <div className="flex items-center gap-3">
@@ -1000,7 +1003,7 @@ export function DealTicketClient({
                       onClick={() =>
                         handleCopy("sellCa", offer.sellToken.address)
                       }
-                      className="cursor-pointer text-[#747085] hover:text-[#0B0B0F]"
+                      className="cursor-pointer text-[#8C86A8] hover:text-white"
                     >
                       {copiedTarget === "sellCa" ? "Copied" : "Copy CA"}
                     </button>
@@ -1008,7 +1011,7 @@ export function DealTicketClient({
                       href={explorerAddressUrl(offer.sellToken.address)}
                       target="_blank"
                       rel="noopener noreferrer"
-                      className="font-semibold text-[#7C3AED] hover:underline"
+                      className="font-semibold text-[#C4B5FD] hover:underline"
                     >
                       Verify on OKLink ↗
                     </a>
@@ -1019,7 +1022,7 @@ export function DealTicketClient({
           </SpotlightCard>
 
           <SpotlightCard className="p-4 sm:p-5">
-            <div className="flex items-center justify-between font-mono text-[10px] font-semibold uppercase tracking-widest text-[#747085]">
+            <div className="flex items-center justify-between font-mono text-[10px] font-semibold uppercase tracking-widest text-[#8C86A8]">
               <span>Quote Token Verification</span>
               <span>{offer.buyToken.decimals} decimals</span>
             </div>
@@ -1031,22 +1034,22 @@ export function DealTicketClient({
                   logoURI={offer.buyToken.logoURI}
                   size="md"
                 />
-                <span className="font-display text-lg font-extrabold tracking-[-0.02em] text-[#0B0B0F]">
+                <span className="font-display text-lg font-extrabold tracking-[-0.02em] text-[#F4F3FA]">
                   {offer.buyToken.symbol}
                 </span>
               </div>
-              <span className="truncate text-xs font-medium text-[#747085]">
+              <span className="truncate text-xs font-medium text-[#8C86A8]">
                 {offer.buyToken.name}
               </span>
             </div>
             <div className="mt-2.5 flex flex-wrap items-center justify-between gap-2 font-mono text-xs">
               {offer.buyToken.isNative ? (
-                <span className="font-semibold text-[#6D28D9]">
+                <span className="font-semibold text-[#C4B5FD]">
                   Native OKB · X Layer Gas Asset
                 </span>
               ) : (
                 <>
-                  <span className="tabular-nums text-[#4B4859]">
+                  <span className="tabular-nums text-[#B5B0CC]">
                     {truncateAddress(offer.buyToken.address, 10, 8)}
                   </span>
                   <div className="flex items-center gap-3">
@@ -1055,7 +1058,7 @@ export function DealTicketClient({
                       onClick={() =>
                         handleCopy("buyCa", offer.buyToken.address)
                       }
-                      className="cursor-pointer text-[#747085] hover:text-[#0B0B0F]"
+                      className="cursor-pointer text-[#8C86A8] hover:text-white"
                     >
                       {copiedTarget === "buyCa" ? "Copied" : "Copy CA"}
                     </button>
@@ -1063,7 +1066,7 @@ export function DealTicketClient({
                       href={explorerAddressUrl(offer.buyToken.address)}
                       target="_blank"
                       rel="noopener noreferrer"
-                      className="font-semibold text-[#7C3AED] hover:underline"
+                      className="font-semibold text-[#C4B5FD] hover:underline"
                     >
                       Verify on OKLink ↗
                     </a>
@@ -1075,7 +1078,7 @@ export function DealTicketClient({
         </section>
 
         {lastTxHash ? (
-          <div className="mt-4 flex flex-wrap items-center justify-between gap-2 rounded-2xl border border-[#DDD6FE] bg-[#F3E8FF] px-4 py-3 font-mono text-xs font-semibold text-[#6D28D9]">
+          <div className="mt-4 flex flex-wrap items-center justify-between gap-2 rounded-2xl border border-[#34D399]/35 bg-[#10B981]/15 px-4 py-3 font-mono text-xs font-semibold text-[#6EE7B7]">
             <span>Transaction confirmed on X Layer (196).</span>
             <a
               href={explorerTxUrl(lastTxHash)}
@@ -1096,7 +1099,7 @@ export function DealTicketClient({
           <div className="space-y-5 lg:col-span-7">
             <SpotlightCard className="p-5 sm:p-6">
               <div className="flex flex-wrap items-center justify-between gap-2">
-                <span className="font-mono text-[11px] font-semibold uppercase tracking-widest text-[#747085]">
+                <span className="font-mono text-[11px] font-semibold uppercase tracking-widest text-[#8C86A8]">
                   Escrowed Balance
                 </span>
                 <div className="flex items-center gap-2">
@@ -1107,9 +1110,9 @@ export function DealTicketClient({
                 </div>
               </div>
 
-              <div className="mt-4 grid grid-cols-1 items-center gap-4 border-y border-black/[0.07] py-5 sm:grid-cols-[1fr_auto_1fr]">
+              <div className="mt-4 grid grid-cols-1 items-center gap-4 border-y border-white/[0.08] py-5 sm:grid-cols-[1fr_auto_1fr]">
                 <div>
-                  <div className="font-mono text-[10px] font-semibold uppercase tracking-widest text-[#747085]">
+                  <div className="font-mono text-[10px] font-semibold uppercase tracking-widest text-[#8C86A8]">
                     REMAINING TO BUY
                   </div>
                   <div className="mt-1.5 flex items-center gap-2.5">
@@ -1119,17 +1122,17 @@ export function DealTicketClient({
                       logoURI={offer.sellToken.logoURI}
                       size="lg"
                     />
-                    <div className="font-display text-3xl font-extrabold tracking-[-0.04em] tabular-nums text-[#0B0B0F] sm:text-4xl">
+                    <div className="font-display text-3xl font-extrabold tracking-[-0.04em] tabular-nums text-[#F4F3FA] sm:text-4xl">
                       {formatTokenAmount(
                         offer.remainingSellAmount,
                         offer.sellToken.decimals
                       )}{" "}
-                      <span className="text-xl text-[#4B4859]">
+                      <span className="text-xl text-[#B5B0CC]">
                         {offer.sellToken.symbol}
                       </span>
                     </div>
                   </div>
-                  <div className="mt-1.5 font-mono text-xs tabular-nums text-[#747085]">
+                  <div className="mt-1.5 font-mono text-xs tabular-nums text-[#8C86A8]">
                     Initial:{" "}
                     {formatTokenAmount(
                       offer.initialSellAmount,
@@ -1139,21 +1142,21 @@ export function DealTicketClient({
                   </div>
                 </div>
 
-                <div className="hidden font-display text-3xl text-[#7C3AED] sm:block">
+                <div className="hidden font-display text-3xl text-[#A78BFA] sm:block">
                   →
                 </div>
 
                 <div className="sm:text-right">
-                  <div className="font-mono text-[10px] font-semibold uppercase tracking-widest text-[#747085]">
+                  <div className="font-mono text-[10px] font-semibold uppercase tracking-widest text-[#8C86A8]">
                     FULL DEAL ASK
                   </div>
                   <div className="mt-1.5 flex items-center gap-2.5 sm:justify-end">
-                    <div className="font-display text-3xl font-extrabold tracking-[-0.04em] tabular-nums text-[#0B0B0F] sm:text-4xl">
+                    <div className="font-display text-3xl font-extrabold tracking-[-0.04em] tabular-nums text-[#F4F3FA] sm:text-4xl">
                       {formatTokenAmount(
                         offer.initialBuyAmount,
                         offer.buyToken.decimals
                       )}{" "}
-                      <span className="text-xl text-[#4B4859]">
+                      <span className="text-xl text-[#B5B0CC]">
                         {offer.buyToken.symbol}
                       </span>
                     </div>
@@ -1164,7 +1167,7 @@ export function DealTicketClient({
                       size="lg"
                     />
                   </div>
-                  <div className="mt-1.5 font-mono text-xs tabular-nums text-[#747085]">
+                  <div className="mt-1.5 font-mono text-xs tabular-nums text-[#8C86A8]">
                     Remaining Value: {formatUsd(offer.dealValueUsd)}
                   </div>
                 </div>
@@ -1172,39 +1175,39 @@ export function DealTicketClient({
 
               <div className="mt-4 grid grid-cols-2 gap-4 sm:grid-cols-4">
                 <div>
-                  <div className="font-mono text-[10px] uppercase tracking-wider text-[#747085]">
+                  <div className="font-mono text-[10px] uppercase tracking-wider text-[#8C86A8]">
                     Maker
                   </div>
                   <a
                     href={explorerAddressUrl(offer.maker)}
                     target="_blank"
                     rel="noopener noreferrer"
-                    className="mt-1 block font-mono text-xs font-semibold tabular-nums text-[#0B0B0F] hover:text-[#7C3AED]"
+                    className="mt-1 block font-mono text-xs font-semibold tabular-nums text-[#F4F3FA] hover:text-[#C4B5FD]"
                   >
                     {truncateAddress(offer.maker)} ↗
                   </a>
                 </div>
                 <div>
-                  <div className="font-mono text-[10px] uppercase tracking-wider text-[#747085]">
+                  <div className="font-mono text-[10px] uppercase tracking-wider text-[#8C86A8]">
                     Counterparty
                   </div>
-                  <div className="mt-1 font-mono text-xs font-semibold tabular-nums text-[#0B0B0F]">
+                  <div className="mt-1 font-mono text-xs font-semibold tabular-nums text-[#F4F3FA]">
                     {offer.isPrivate ? truncateAddress(offer.taker) : "Public"}
                   </div>
                 </div>
                 <div>
-                  <div className="font-mono text-[10px] uppercase tracking-wider text-[#747085]">
+                  <div className="font-mono text-[10px] uppercase tracking-wider text-[#8C86A8]">
                     Expiry
                   </div>
-                  <div className="mt-1 font-mono text-xs font-semibold tabular-nums text-[#0B0B0F]">
+                  <div className="mt-1 font-mono text-xs font-semibold tabular-nums text-[#F4F3FA]">
                     {formatCountdown(offer.expiry, nowSec)}
                   </div>
                 </div>
                 <div>
-                  <div className="font-mono text-[10px] uppercase tracking-wider text-[#747085]">
+                  <div className="font-mono text-[10px] uppercase tracking-wider text-[#8C86A8]">
                     Filled
                   </div>
-                  <div className="mt-1 font-mono text-xs font-semibold tabular-nums text-[#0B0B0F]">
+                  <div className="mt-1 font-mono text-xs font-semibold tabular-nums text-[#F4F3FA]">
                     {offer.fillProgressPct.toFixed(1)}%
                   </div>
                 </div>
@@ -1229,15 +1232,15 @@ export function DealTicketClient({
 
             {/* Maker Controls (Always Direct Cancel, Zero PQ Key Dependency) */}
             {canMakerCancel ? (
-              <div className="rounded-2xl border border-[#FECDD3] bg-white/85 p-5 shadow-sm backdrop-blur-xl">
+              <div className="rounded-2xl border border-[#FB7185]/40 bg-[#2C192E]/82 p-5 shadow-sm backdrop-blur-xl">
                 <div className="flex flex-wrap items-center justify-between gap-4">
                   <div>
-                    <div className="font-display text-base font-bold tracking-[-0.02em] text-[#0B0B0F]">
+                    <div className="font-display text-base font-bold tracking-[-0.02em] text-[#F4F3FA]">
                       Maker Controls
                     </div>
-                    <p className="mt-1 text-xs text-[#4B4859]">
+                    <p className="mt-1 text-xs text-[#B5B0CC]">
                       Reclaim 100% of remaining{" "}
-                      <span className="font-mono font-semibold text-[#0B0B0F]">
+                      <span className="font-mono font-semibold text-[#F4F3FA]">
                         {formatTokenAmount(
                           offer.remainingSellAmount,
                           offer.sellToken.decimals
@@ -1266,11 +1269,11 @@ export function DealTicketClient({
           {/* Right: Settlement Calculator & CTA */}
           <div className="lg:col-span-5">
             <SpotlightCard className="sticky top-24 p-5 sm:p-6">
-              <div className="flex items-center justify-between border-b border-black/[0.07] pb-4">
-                <h2 className="font-display text-lg font-extrabold tracking-[-0.025em] text-[#0B0B0F]">
+              <div className="flex items-center justify-between border-b border-white/[0.08] pb-4">
+                <h2 className="font-display text-lg font-extrabold tracking-[-0.025em] text-[#F4F3FA]">
                   Settlement Ticket
                 </h2>
-                <span className="font-mono text-xs tabular-nums text-[#747085]">
+                <span className="font-mono text-xs tabular-nums text-[#8C86A8]">
                   {isConnected && takerQuoteBalance !== null
                     ? `Bal: ${formatTokenAmount(takerQuoteBalance, offer.buyToken.decimals)} ${offer.buyToken.symbol}`
                     : "0.50% Fee Included"}
@@ -1279,7 +1282,7 @@ export function DealTicketClient({
 
               {offer.status === "OPEN" && offer.allowPartialFill ? (
                 <div className="mt-4">
-                  <div className="flex items-center justify-between text-xs font-semibold text-[#4B4859]">
+                  <div className="flex items-center justify-between text-xs font-semibold text-[#B5B0CC]">
                     <span>Fill Amount ({offer.sellToken.symbol})</span>
                     <div className="flex gap-1.5">
                       {[25, 50, 75, 100].map((pct) => (
@@ -1287,21 +1290,21 @@ export function DealTicketClient({
                           key={pct}
                           type="button"
                           onClick={() => setFillPercent(pct)}
-                          className="cursor-pointer rounded-full border border-black/[0.08] bg-white px-2 py-0.5 font-mono text-[10px] font-semibold text-[#4B4859] hover:border-[#7C3AED]/40 hover:text-[#6D28D9]"
+                          className="cursor-pointer rounded-full border border-white/[0.1] bg-white/[0.04] px-2 py-0.5 font-mono text-[10px] font-semibold text-[#B5B0CC] hover:border-[#A78BFA]/45 hover:text-white"
                         >
                           {pct === 100 ? "MAX" : `${pct}%`}
                         </button>
                       ))}
                     </div>
                   </div>
-                  <div className="mt-2 rounded-2xl border border-black/[0.09] bg-[#FAF9FD] px-3.5 py-3">
+                  <div className="mt-2 rounded-2xl border border-white/[0.14] bg-[#1A1533]/80 px-3.5 py-3">
                     <input
                       type="text"
                       inputMode="decimal"
                       value={fillInput}
                       onChange={(e) => setFillInput(e.target.value)}
                       aria-label="Fill Amount"
-                      className="w-full bg-transparent font-display text-2xl font-extrabold tracking-[-0.03em] tabular-nums text-[#0B0B0F] focus:outline-none"
+                      className="w-full bg-transparent font-display text-2xl font-extrabold tracking-[-0.03em] tabular-nums text-[#F4F3FA] focus:outline-none"
                     />
                   </div>
                 </div>
@@ -1309,8 +1312,8 @@ export function DealTicketClient({
 
               <dl className="mt-5 space-y-3 text-sm">
                 <div className="flex items-center justify-between gap-2">
-                  <dt className="text-[#4B4859]">You Pay</dt>
-                  <dd className="font-display text-lg font-extrabold tracking-[-0.02em] tabular-nums text-[#0B0B0F]">
+                  <dt className="text-[#B5B0CC]">You Pay</dt>
+                  <dd className="font-display text-lg font-extrabold tracking-[-0.02em] tabular-nums text-[#F4F3FA]">
                     {buyRequiredWei > 0n
                       ? `${formatTokenAmount(buyRequiredWei, offer.buyToken.decimals)} ${offer.buyToken.symbol}`
                       : "—"}
@@ -1318,17 +1321,17 @@ export function DealTicketClient({
                 </div>
 
                 <div className="flex items-center justify-between gap-2">
-                  <dt className="text-[#4B4859]">You Receive</dt>
-                  <dd className="font-display text-lg font-extrabold tracking-[-0.02em] tabular-nums text-[#6D28D9]">
+                  <dt className="text-[#B5B0CC]">You Receive</dt>
+                  <dd className="font-display text-lg font-extrabold tracking-[-0.02em] tabular-nums text-[#C4B5FD]">
                     {fillSellAmountWei > 0n
                       ? `${formatTokenAmount(fillSellAmountWei, offer.sellToken.decimals)} ${offer.sellToken.symbol}`
                       : "—"}
                   </dd>
                 </div>
 
-                <div className="flex items-center justify-between gap-2 border-t border-black/[0.07] pt-3">
-                  <dt className="text-[#747085]">OTC Unit Price</dt>
-                  <dd className="font-mono text-xs font-semibold tabular-nums text-[#0B0B0F]">
+                <div className="flex items-center justify-between gap-2 border-t border-white/[0.08] pt-3">
+                  <dt className="text-[#8C86A8]">OTC Unit Price</dt>
+                  <dd className="font-mono text-xs font-semibold tabular-nums text-[#F4F3FA]">
                     {formatQuoteRatio(offer.otcUnitPriceInQuote)}{" "}
                     {offer.buyToken.symbol}/{offer.sellToken.symbol}
                     {offer.otcUnitPriceUsd !== null
@@ -1338,26 +1341,26 @@ export function DealTicketClient({
                 </div>
 
                 <div className="flex items-center justify-between gap-2">
-                  <dt className="text-[#747085]">Live DEX Spot</dt>
-                  <dd className="font-mono text-xs font-semibold tabular-nums text-[#0B0B0F]">
+                  <dt className="text-[#8C86A8]">Live DEX Spot</dt>
+                  <dd className="font-mono text-xs font-semibold tabular-nums text-[#F4F3FA]">
                     {formatUnitPrice(offer.dexSpotUsd)}
                   </dd>
                 </div>
 
                 <div className="flex items-center justify-between gap-2">
-                  <dt className="text-[#747085]">DEX Liquidity</dt>
-                  <dd className="font-mono text-xs font-semibold tabular-nums text-[#0B0B0F]">
+                  <dt className="text-[#8C86A8]">DEX Liquidity</dt>
+                  <dd className="font-mono text-xs font-semibold tabular-nums text-[#F4F3FA]">
                     {offer.dexLiquidityUsd !== null
                       ? formatUsd(offer.dexLiquidityUsd, true)
                       : "—"}
                   </dd>
                 </div>
 
-                <div className="flex items-center justify-between gap-2 border-t border-black/[0.07] pt-3">
-                  <dt className="text-[#747085]">
+                <div className="flex items-center justify-between gap-2 border-t border-white/[0.08] pt-3">
+                  <dt className="text-[#8C86A8]">
                     Protocol Fee (0.50% included)
                   </dt>
-                  <dd className="font-mono text-xs tabular-nums text-[#747085]">
+                  <dd className="font-mono text-xs tabular-nums text-[#8C86A8]">
                     {buyRequiredWei > 0n
                       ? `${formatTokenAmount(feeAmountWei, offer.buyToken.decimals)} ${offer.buyToken.symbol}`
                       : "—"}
@@ -1365,8 +1368,8 @@ export function DealTicketClient({
                 </div>
 
                 <div className="flex items-center justify-between gap-2">
-                  <dt className="text-[#747085]">Maker Net Proceeds</dt>
-                  <dd className="font-mono text-xs tabular-nums text-[#747085]">
+                  <dt className="text-[#8C86A8]">Maker Net Proceeds</dt>
+                  <dd className="font-mono text-xs tabular-nums text-[#8C86A8]">
                     {buyRequiredWei > 0n
                       ? `${formatTokenAmount(makerProceedsWei, offer.buyToken.decimals)} ${offer.buyToken.symbol}`
                       : "—"}
@@ -1375,14 +1378,14 @@ export function DealTicketClient({
               </dl>
 
               {isWrongPrivateTaker ? (
-                <div className="mt-4 rounded-xl border border-[#FBCFE8] bg-[#FCE7F3] p-3 font-mono text-xs text-[#BE185D]">
+                <div className="mt-4 rounded-xl border border-[#F472B6]/40 bg-[#EC4899]/18 p-3 font-mono text-xs text-[#FBCFE8]">
                   Private deal reserved for {offer.taker}. Connected wallet{" "}
                   {truncateAddress(address || "")} cannot fill.
                 </div>
               ) : null}
 
               {txError ? (
-                <div className="mt-4 rounded-xl border border-[#FECDD3] bg-[#FFF1F2] p-3 font-mono text-xs text-[#BE123C]">
+                <div className="mt-4 rounded-xl border border-[#FB7185]/40 bg-[#F43F5E]/15 p-3 font-mono text-xs text-[#FDA4AF]">
                   {txError}
                 </div>
               ) : null}
@@ -1391,7 +1394,7 @@ export function DealTicketClient({
                 type="button"
                 disabled={isFillDisabled}
                 onClick={handleFillAction}
-                className="btn-primary mt-5 w-full cursor-pointer px-5 py-3.5 text-sm"
+                className="btn-swap-primary mt-5 w-full cursor-pointer px-5 py-3.5 text-sm"
               >
                 {fillCtaLabel}
               </button>
@@ -1402,27 +1405,27 @@ export function DealTicketClient({
         {/* On-Chain Fill History */}
         <section
           data-ticket-reveal
-          className="mt-6 overflow-hidden rounded-2xl border border-black/[0.08] bg-white/80 shadow-[0_14px_40px_-14px_rgba(124,58,237,0.12)] backdrop-blur-2xl"
+          className="mt-6 overflow-hidden rounded-2xl border border-white/[0.15] bg-[#2A2348]/80 shadow-[0_20px_50px_-24px_rgba(10,7,26,0.65)] backdrop-blur-2xl"
         >
-          <div className="flex items-center justify-between border-b border-black/[0.07] px-5 py-3.5">
-            <h2 className="font-display text-sm font-bold tracking-[-0.02em] text-[#0B0B0F]">
+          <div className="flex items-center justify-between border-b border-white/[0.08] px-5 py-3.5">
+            <h2 className="font-display text-sm font-bold tracking-[-0.02em] text-[#F4F3FA]">
               On-Chain Fill History
             </h2>
-            <span className="font-mono text-xs tabular-nums text-[#747085]">
+            <span className="font-mono text-xs tabular-nums text-[#8C86A8]">
               {detail.settlements.length} settlement
               {detail.settlements.length === 1 ? "" : "s"}
             </span>
           </div>
 
           {detail.settlements.length === 0 ? (
-            <div className="px-5 py-6 font-mono text-xs text-[#747085]">
+            <div className="px-5 py-6 font-mono text-xs text-[#8C86A8]">
               No fills recorded for Deal #{offer.id} yet.
             </div>
           ) : (
             <div className="overflow-x-auto">
               <table className="w-full min-w-[640px] border-collapse text-left font-mono text-xs tabular-nums">
                 <thead>
-                  <tr className="border-b border-black/[0.07] bg-[#FAF9FD] text-[10px] uppercase tracking-widest text-[#747085]">
+                  <tr className="border-b border-white/[0.08] bg-white/[0.03] text-[10px] uppercase tracking-widest text-[#8C86A8]">
                     <th className="px-5 py-2.5">Taker</th>
                     <th className="px-5 py-2.5 text-right">Sell Filled</th>
                     <th className="px-5 py-2.5 text-right">Quote Paid</th>
@@ -1431,28 +1434,28 @@ export function DealTicketClient({
                     <th className="px-5 py-2.5 text-right">Tx</th>
                   </tr>
                 </thead>
-                <tbody className="divide-y divide-black/[0.06]">
+                <tbody className="divide-y divide-white/[0.06]">
                   {detail.settlements.map((s) => (
-                    <tr key={s.txHash} className="hover:bg-[#F3E8FF]/35">
-                      <td className="px-5 py-3 text-[#4B4859]">
+                    <tr key={s.txHash} className="hover:bg-[#7C3AED]/10">
+                      <td className="px-5 py-3 text-[#B5B0CC]">
                         <a
                           href={explorerAddressUrl(s.taker)}
                           target="_blank"
                           rel="noopener noreferrer"
-                          className="hover:text-[#7C3AED]"
+                          className="hover:text-[#C4B5FD]"
                         >
                           {truncateAddress(s.taker)} ↗
                         </a>
                       </td>
-                      <td className="px-5 py-3 text-right text-[#0B0B0F]">
+                      <td className="px-5 py-3 text-right text-[#F4F3FA]">
                         {formatTokenAmount(s.fillSellAmount, s.sellDecimals)}{" "}
                         {s.sellSymbol}
                       </td>
-                      <td className="px-5 py-3 text-right text-[#0B0B0F]">
+                      <td className="px-5 py-3 text-right text-[#F4F3FA]">
                         {formatTokenAmount(s.buyPaid, s.buyDecimals)}{" "}
                         {s.buySymbol}
                       </td>
-                      <td className="px-5 py-3 text-right text-[#747085]">
+                      <td className="px-5 py-3 text-right text-[#8C86A8]">
                         {formatTokenAmount(s.feeAmount, s.buyDecimals)}{" "}
                         {s.buySymbol}
                       </td>
@@ -1460,7 +1463,7 @@ export function DealTicketClient({
                         {s.isQuantumVerified ? (
                           <QuantumBadge compact />
                         ) : (
-                          <span className="text-[#747085]">ECDSA</span>
+                          <span className="text-[#8C86A8]">ECDSA</span>
                         )}
                       </td>
                       <td className="px-5 py-3 text-right">
@@ -1468,7 +1471,7 @@ export function DealTicketClient({
                           href={explorerTxUrl(s.txHash)}
                           target="_blank"
                           rel="noopener noreferrer"
-                          className="font-semibold text-[#7C3AED] hover:underline"
+                          className="font-semibold text-[#C4B5FD] hover:underline"
                         >
                           {truncateAddress(s.txHash, 6, 4)} ↗
                         </a>

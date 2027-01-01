@@ -215,13 +215,13 @@ export function AdminClient({
   };
 
   return (
-    <div className="relative min-h-screen text-[#0B0B0F]">
+    <div className="relative min-h-screen text-[#F4F3FA]">
       <div
         aria-hidden="true"
         className="hero-mesh pointer-events-none absolute inset-x-0 top-0 h-[420px]"
       />
 
-      <header className="sticky top-0 z-40 border-b border-black/[0.08] bg-white/78 backdrop-blur-2xl">
+      <header className="sticky top-0 z-40 border-b border-white/[0.14] bg-[#1E1938]/82 backdrop-blur-2xl">
         <div className="mx-auto flex h-20 w-full max-w-[1120px] items-center justify-between gap-4 px-4 sm:px-6 lg:px-8">
           <div className="flex items-center gap-3">
             <Link
@@ -231,19 +231,19 @@ export function AdminClient({
             >
               {/* eslint-disable-next-line @next/next/no-img-element */}
               <img
-                src="/brand/offbook-logo-horizontal-light.png"
+                src="/brand/offbook-logo-horizontal-dark.png"
                 alt="Offbook"
-                className="h-9 w-auto object-contain drop-shadow-sm sm:h-10"
+                className="h-9 w-auto object-contain sm:h-10"
               />
             </Link>
-            <span className="rounded-full border border-[#DDD6FE] bg-[#F3E8FF]/90 px-3 py-1 font-mono text-[11px] font-bold uppercase tracking-wider text-[#6D28D9]">
+            <span className="rounded-full border border-[#A78BFA]/35 bg-[#7C3AED]/20 px-3 py-1 font-mono text-[11px] font-bold uppercase tracking-wider text-[#DDD6FE]">
               Launch Desk
             </span>
           </div>
 
           <div className="flex items-center gap-2.5">
-            <Link href="/" className="btn-secondary px-4 py-2 text-xs">
-              ← Back to Desk
+            <Link href="/terminal" className="btn-secondary px-4 py-2 text-xs">
+              ← Back to Terminal
             </Link>
             {authenticated ? (
               <button
@@ -261,15 +261,15 @@ export function AdminClient({
 
       <main className="relative z-10 mx-auto flex w-full max-w-[1120px] flex-col items-center px-4 py-12 sm:px-6 sm:py-16 lg:px-8">
         {!authenticated ? (
-          <div className="w-full max-w-md rounded-3xl border border-black/[0.08] bg-white/85 p-7 shadow-[0_24px_70px_-20px_rgba(124,58,237,0.22)] backdrop-blur-2xl sm:p-8">
-            <div className="inline-flex items-center gap-2 rounded-full border border-[#DDD6FE] bg-[#F3E8FF]/85 px-3 py-1 font-mono text-[11px] font-bold uppercase tracking-wider text-[#6D28D9]">
-              <span className="h-1.5 w-1.5 rounded-full bg-[#7C3AED]" />
+          <div className="w-full max-w-md rounded-3xl border border-white/[0.15] bg-[#2A2348]/82 p-7 shadow-[0_28px_80px_-20px_rgba(10,7,26,0.72),0_0_48px_-18px_rgba(139,92,246,0.38)] backdrop-blur-2xl sm:p-8">
+            <div className="inline-flex items-center gap-2 rounded-full border border-[#A78BFA]/35 bg-[#7C3AED]/20 px-3 py-1 font-mono text-[11px] font-bold uppercase tracking-wider text-[#DDD6FE]">
+              <span className="h-1.5 w-1.5 rounded-full bg-[#A78BFA]" />
               Server-Gated Access
             </div>
-            <h1 className="mt-4 font-display text-3xl font-extrabold tracking-[-0.04em] text-[#0B0B0F]">
+            <h1 className="mt-4 font-display text-3xl font-extrabold tracking-[-0.04em] text-[#F4F3FA]">
               Offbook Launch Desk
             </h1>
-            <p className="mt-2 text-sm leading-relaxed text-[#4B4859]">
+            <p className="mt-2 text-sm leading-relaxed text-[#B5B0CC]">
               Unlock to flip the live X Layer (196) token contract address pill
               across the entire site in real time.
             </p>
@@ -278,7 +278,7 @@ export function AdminClient({
               <div>
                 <label
                   htmlFor="admin-passphrase"
-                  className="block font-mono text-[11px] font-semibold uppercase tracking-wider text-[#747085]"
+                  className="block font-mono text-[11px] font-semibold uppercase tracking-wider text-[#8C86A8]"
                 >
                   Admin Passphrase
                 </label>
@@ -290,12 +290,12 @@ export function AdminClient({
                   value={passphrase}
                   onChange={(e) => setPassphrase(e.target.value)}
                   placeholder="Enter admin passphrase"
-                  className="mt-1.5 w-full rounded-2xl border border-black/[0.1] bg-white px-4 py-3 font-mono text-sm text-[#0B0B0F] placeholder-[#9CA3AF] focus:border-[#7C3AED] focus:outline-none focus:ring-2 focus:ring-[#7C3AED]/20"
+                  className="mt-1.5 w-full rounded-2xl border border-white/[0.14] bg-white/[0.05] px-4 py-3 font-mono text-sm text-[#F4F3FA] placeholder-white/30 focus:border-[#A78BFA] focus:outline-none focus:ring-2 focus:ring-[#7C3AED]/30"
                 />
               </div>
 
               {authError ? (
-                <div className="rounded-2xl border border-[#FECDD3] bg-[#FFF1F2] px-4 py-3 font-mono text-xs font-semibold text-[#BE123C]">
+                <div className="rounded-2xl border border-[#FB7185]/40 bg-[#F43F5E]/15 px-4 py-3 font-mono text-xs font-semibold text-[#FDA4AF]">
                   {authError}
                 </div>
               ) : null}
@@ -312,21 +312,21 @@ export function AdminClient({
         ) : (
           <div className="w-full max-w-3xl space-y-6">
             {/* Status & Backend Banner */}
-            <div className="rounded-3xl border border-black/[0.08] bg-white/85 p-6 shadow-[0_20px_60px_-20px_rgba(124,58,237,0.18)] backdrop-blur-2xl sm:p-7">
+            <div className="rounded-3xl border border-white/[0.15] bg-[#2A2348]/82 p-6 shadow-[0_24px_70px_-20px_rgba(10,7,26,0.7)] backdrop-blur-2xl sm:p-7">
               <div className="flex flex-wrap items-center justify-between gap-3">
                 <div className="flex flex-wrap items-center gap-2.5">
                   <span
                     className={`inline-flex items-center gap-2 rounded-full border px-3.5 py-1.5 font-mono text-xs font-bold tracking-wider ${
                       config.ca
-                        ? "border-[#A7F3D0] bg-[#ECFDF5] text-[#047857]"
-                        : "border-[#DDD6FE] bg-[#F3E8FF] text-[#6D28D9]"
+                        ? "border-[#34D399]/40 bg-[#10B981]/15 text-[#6EE7B7]"
+                        : "border-[#A78BFA]/35 bg-[#7C3AED]/20 text-[#DDD6FE]"
                     }`}
                   >
                     <span
                       className={`h-2 w-2 rounded-full ${
                         config.ca
-                          ? "bg-[#10B981] status-dot-live"
-                          : "bg-[#7C3AED] status-dot-live"
+                          ? "bg-[#34D399] status-dot-live"
+                          : "bg-[#A78BFA] status-dot-live"
                       }`}
                     />
                     {config.ca ? "STATUS: LIVE CA" : "STATUS: COMING SOON"}
@@ -335,8 +335,8 @@ export function AdminClient({
                   <span
                     className={`inline-flex items-center gap-1.5 rounded-full border px-3 py-1.5 font-mono text-[11px] font-semibold ${
                       blobConfigured
-                        ? "border-[#A7F3D0] bg-[#ECFDF5]/80 text-[#047857]"
-                        : "border-[#FDE68A] bg-[#FFFBEB] text-[#B45309]"
+                        ? "border-[#34D399]/35 bg-[#10B981]/12 text-[#6EE7B7]"
+                        : "border-[#F59E0B]/40 bg-[#F59E0B]/15 text-[#FCD34D]"
                     }`}
                   >
                     {blobConfigured
@@ -346,14 +346,14 @@ export function AdminClient({
                 </div>
 
                 {config.updatedAt ? (
-                  <span className="font-mono text-[11px] text-[#747085]">
+                  <span className="font-mono text-[11px] text-[#8C86A8]">
                     Updated {new Date(config.updatedAt).toLocaleString()}
                   </span>
                 ) : null}
               </div>
 
               {!blobConfigured ? (
-                <div className="mt-4 rounded-2xl border border-[#FDE68A] bg-[#FFFBEB]/90 px-4 py-3 text-xs leading-relaxed text-[#92400E]">
+                <div className="mt-4 rounded-2xl border border-[#F59E0B]/35 bg-[#F59E0B]/12 px-4 py-3 text-xs leading-relaxed text-[#FDE68A]">
                   Running on local file fallback (
                   <span className="font-mono font-semibold">
                     .offbook-token-ca.json
@@ -368,17 +368,17 @@ export function AdminClient({
               ) : null}
 
               {/* Live Topbar Pill Preview */}
-              <div className="mt-5 rounded-2xl border border-black/[0.08] bg-gradient-to-r from-[#FAFAFD] via-[#FDF2F8] to-[#F3E8FF] p-5">
-                <div className="font-mono text-[10px] font-bold uppercase tracking-[0.14em] text-[#747085]">
+              <div className="mt-5 rounded-2xl border border-white/[0.13] bg-gradient-to-r from-[#1A1533] via-[#251E44] to-[#2F2354] p-5">
+                <div className="font-mono text-[10px] font-bold uppercase tracking-[0.14em] text-[#8C86A8]">
                   Live Topbar Pill Preview
                 </div>
                 <div className="mt-3 flex flex-wrap items-center justify-between gap-3">
                   <TokenCaPill config={previewConfig} />
-                  <span className="font-mono text-[11px] text-[#747085]">
+                  <span className="font-mono text-[11px] text-[#8C86A8]">
                     {isInputCaValid && trimmedCa !== (config.ca ?? "")
                       ? "Previewing unsaved CA"
                       : config.ca
-                        ? "Currently live on / and /deal/[id]"
+                        ? "Currently live across /, /terminal, /docs, and /deal/[id]"
                         : "Currently showing Coming Soon"}
                   </span>
                 </div>
@@ -386,7 +386,7 @@ export function AdminClient({
             </div>
 
             {/* Publish / Revert Form */}
-            <div className="rounded-3xl border border-white/[0.12] bg-gradient-to-b from-[#0A0E1A] via-[#0D1120] to-[#080B14] p-6 text-white shadow-[0_30px_80px_-20px_rgba(30,27,75,0.48)] sm:p-8">
+            <div className="rounded-3xl border border-white/[0.16] bg-gradient-to-b from-[#1E183A] via-[#1B1634] to-[#17122D] p-6 text-white shadow-[0_30px_80px_-20px_rgba(10,7,26,0.72)] sm:p-8">
               <div className="flex flex-wrap items-center justify-between gap-3 border-b border-white/[0.09] pb-4">
                 <div>
                   <div className="font-mono text-[11px] font-bold uppercase tracking-widest text-[#C4B5FD]">

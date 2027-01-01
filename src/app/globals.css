@@ -7,18 +7,20 @@
 }
 
 :root {
-  color-scheme: light;
-  --bg-canvas: #fafafd;
-  --text-primary: #0b0b0f;
-  --text-secondary: #4b4859;
-  --text-muted: #747085;
+  color-scheme: dark;
+  --bg-canvas: #1d1836;
+  --bg-surface: rgba(45, 38, 78, 0.74);
+  --bg-elevated: rgba(54, 46, 92, 0.86);
+  --text-primary: #f8f7fe;
+  --text-secondary: #d8d3f0;
+  --text-muted: #b0a8d4;
   --accent-violet: #7c3aed;
   --accent-purple: #9333ea;
   --accent-orchid: #d946ef;
   --accent-pink: #ec4899;
-  --accent-emerald: #059669;
-  --accent-rose: #be185d;
-  --border-hairline: rgba(11, 11, 15, 0.08);
+  --accent-emerald: #10b981;
+  --accent-rose: #f43f5e;
+  --border-hairline: rgba(255, 255, 255, 0.14);
 }
 
 html {
@@ -28,13 +30,12 @@ html {
 html,
 body {
   min-height: 100%;
-  background: linear-gradient(
-    180deg,
-    #fafafd 0%,
-    #fdf2f8 34%,
-    #f3e8ff 68%,
-    #fce7f3 100%
-  );
+  background-color: #1d1836;
+  background-image:
+    radial-gradient(66% 52% at 14% 0%, rgba(139, 92, 246, 0.28) 0%, rgba(124, 58, 237, 0.1) 44%, transparent 76%),
+    radial-gradient(56% 48% at 86% 6%, rgba(217, 70, 239, 0.2) 0%, rgba(236, 72, 153, 0.08) 46%, transparent 78%),
+    radial-gradient(62% 52% at 50% 100%, rgba(99, 102, 241, 0.16) 0%, transparent 72%),
+    linear-gradient(180deg, #1d1836 0%, #271f48 50%, #1f1a3b 100%);
   background-attachment: fixed;
   color: var(--text-primary);
   font-family: var(--font-sans);
@@ -65,24 +66,25 @@ input[type="number"] {
   -moz-appearance: textfield;
 }
 
-/* Soft Editorial Blush-Lavender Atmospheric Top Halo */
+/* Luminous Twilight Violet Atmospheric Top Halo */
 .hero-mesh {
   background:
-    radial-gradient(56% 48% at 18% 0%, rgba(217, 70, 239, 0.13) 0%, rgba(244, 114, 182, 0.05) 45%, transparent 78%),
-    radial-gradient(52% 48% at 86% 6%, rgba(124, 58, 237, 0.13) 0%, rgba(167, 139, 250, 0.04) 48%, transparent 78%),
-    radial-gradient(90% 55% at 50% -10%, rgba(255, 255, 255, 0.85) 0%, transparent 70%);
+    radial-gradient(56% 48% at 18% 0%, rgba(139, 92, 246, 0.28) 0%, rgba(147, 51, 234, 0.11) 46%, transparent 78%),
+    radial-gradient(52% 46% at 84% 4%, rgba(217, 70, 239, 0.2) 0%, rgba(236, 72, 153, 0.08) 46%, transparent 78%),
+    radial-gradient(84% 52% at 50% -10%, rgba(99, 102, 241, 0.16) 0%, transparent 72%);
 }
 
-/* Frosted Porcelain Surface + Cursor-Tracking Violet-Pink Spotlight Card */
+/* Frosted Twilight-Violet Glass Surface + Cursor-Tracking Luminous Spotlight Card */
 .spotlight-card {
   position: relative;
-  background: rgba(255, 255, 255, 0.78);
+  background: rgba(45, 38, 78, 0.74);
   backdrop-filter: blur(24px);
   -webkit-backdrop-filter: blur(24px);
-  border: 1px solid rgba(11, 11, 15, 0.08);
+  border: 1px solid rgba(255, 255, 255, 0.15);
   box-shadow:
-    inset 0 1px 0 rgba(255, 255, 255, 0.92),
-    0 14px 40px -14px rgba(124, 58, 237, 0.14);
+    inset 0 1px 0 rgba(255, 255, 255, 0.14),
+    0 20px 50px -22px rgba(10, 7, 26, 0.58),
+    0 8px 30px -16px rgba(139, 92, 246, 0.28);
   transition:
     border-color 220ms cubic-bezier(0.22, 1, 0.36, 1),
     transform 240ms cubic-bezier(0.22, 1, 0.36, 1),
@@ -98,25 +100,26 @@ input[type="number"] {
   opacity: 0;
   background: radial-gradient(
     420px circle at var(--mx, 50%) var(--my, 50%),
-    rgba(124, 58, 237, 0.1),
-    rgba(236, 72, 153, 0.07) 38%,
+    rgba(196, 181, 253, 0.22),
+    rgba(232, 121, 249, 0.13) 38%,
     transparent 70%
   );
   transition: opacity 260ms ease;
 }
 
 .spotlight-card:hover {
-  border-color: rgba(124, 58, 237, 0.22);
+  border-color: rgba(216, 180, 254, 0.45);
   box-shadow:
-    inset 0 1px 0 rgba(255, 255, 255, 0.98),
-    0 20px 48px -16px rgba(124, 58, 237, 0.2);
+    inset 0 1px 0 rgba(255, 255, 255, 0.2),
+    0 24px 60px -20px rgba(10, 7, 26, 0.65),
+    0 12px 40px -12px rgba(167, 139, 250, 0.42);
 }
 
 .spotlight-card:hover::before {
   opacity: 1;
 }
 
-/* Glossy Ink-Black Tactile Pill CTA with Specular Bevel + Diagonal Light Sweep */
+/* Crisp High-Contrast Primary Pill with Specular Bevel + Diagonal Light Sweep */
 .btn-primary {
   position: relative;
   overflow: hidden;
@@ -125,15 +128,15 @@ input[type="number"] {
   justify-content: center;
   gap: 0.5rem;
   border-radius: 9999px;
-  background: linear-gradient(180deg, #232032 0%, #111019 52%, #0b0b0f 100%);
+  background: linear-gradient(135deg, #8b5cf6 0%, #7c3aed 48%, #a21caf 100%);
   color: #ffffff;
   font-weight: 700;
   letter-spacing: -0.015em;
-  border: 1px solid rgba(11, 11, 15, 0.9);
+  border: 1px solid rgba(233, 213, 255, 0.44);
   box-shadow:
-    inset 0 1px 0 rgba(255, 255, 255, 0.26),
-    0 10px 26px -10px rgba(124, 58, 237, 0.4),
-    0 6px 16px -8px rgba(11, 11, 15, 0.35);
+    inset 0 1px 0 rgba(255, 255, 255, 0.38),
+    inset 0 -1px 0 rgba(0, 0, 0, 0.22),
+    0 12px 28px -10px rgba(124, 58, 237, 0.62);
   transition:
     transform 160ms cubic-bezier(0.22, 1, 0.36, 1),
     box-shadow 220ms cubic-bezier(0.22, 1, 0.36, 1),
@@ -148,7 +151,7 @@ input[type="number"] {
   background: linear-gradient(
     115deg,
     transparent 20%,
-    rgba(255, 255, 255, 0.26) 50%,
+    rgba(255, 255, 255, 0.3) 50%,
     transparent 80%
   );
   transform: translateX(-135%);
@@ -157,10 +160,11 @@ input[type="number"] {
 
 .btn-primary:hover:not(:disabled) {
   transform: translateY(-1px);
+  filter: brightness(1.07);
   box-shadow:
-    inset 0 1px 0 rgba(255, 255, 255, 0.35),
-    0 16px 34px -10px rgba(124, 58, 237, 0.48),
-    0 8px 20px -8px rgba(236, 72, 153, 0.28);
+    inset 0 1px 0 rgba(255, 255, 255, 0.46),
+    0 16px 36px -10px rgba(124, 58, 237, 0.72),
+    0 0 28px -6px rgba(217, 70, 239, 0.46);
 }
 
 .btn-primary:hover:not(:disabled)::after {
@@ -173,13 +177,13 @@ input[type="number"] {
 
 .btn-primary:disabled {
   cursor: not-allowed;
-  background: rgba(11, 11, 15, 0.08);
-  color: #747085;
-  border-color: rgba(11, 11, 15, 0.08);
+  background: rgba(255, 255, 255, 0.1);
+  color: rgba(248, 247, 254, 0.46);
+  border-color: rgba(255, 255, 255, 0.12);
   box-shadow: none;
 }
 
-/* Secondary Frosted Porcelain Pill Button */
+/* Secondary Frosted Twilight Glass Pill Button */
 .btn-secondary {
   position: relative;
   display: inline-flex;
@@ -187,14 +191,14 @@ input[type="number"] {
   justify-content: center;
   gap: 0.45rem;
   border-radius: 9999px;
-  background: rgba(255, 255, 255, 0.85);
-  color: #0b0b0f;
+  background: rgba(255, 255, 255, 0.1);
+  color: #f8f7fe;
   font-weight: 600;
   letter-spacing: -0.01em;
-  border: 1px solid rgba(11, 11, 15, 0.1);
+  border: 1px solid rgba(255, 255, 255, 0.18);
   box-shadow:
-    inset 0 1px 0 rgba(255, 255, 255, 0.95),
-    0 4px 14px -6px rgba(124, 58, 237, 0.12);
+    inset 0 1px 0 rgba(255, 255, 255, 0.12),
+    0 8px 20px -12px rgba(10, 7, 26, 0.55);
   transition:
     transform 150ms cubic-bezier(0.22, 1, 0.36, 1),
     background 180ms ease,
@@ -203,8 +207,9 @@ input[type="number"] {
 }
 
 .btn-secondary:hover:not(:disabled) {
-  background: #ffffff;
-  border-color: rgba(124, 58, 237, 0.28);
+  background: rgba(255, 255, 255, 0.16);
+  border-color: rgba(216, 180, 254, 0.5);
+  color: #ffffff;
 }
 
 .btn-secondary:active:not(:disabled) {
@@ -213,22 +218,22 @@ input[type="number"] {
 
 .btn-secondary:disabled {
   cursor: not-allowed;
-  opacity: 0.5;
+  opacity: 0.48;
 }
 
-/* Tactile Rose Danger Pill Button */
+/* Dark Rose Glass Danger Pill Button */
 .btn-danger {
   display: inline-flex;
   align-items: center;
   justify-content: center;
   gap: 0.4rem;
   border-radius: 9999px;
-  background: #fff1f2;
-  color: #be123c;
+  background: rgba(244, 63, 94, 0.18);
+  color: #fda4af;
   font-weight: 600;
   letter-spacing: -0.01em;
-  border: 1px solid #fecdd3;
-  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.9);
+  border: 1px solid rgba(251, 113, 133, 0.42);
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.12);
   transition:
     transform 150ms cubic-bezier(0.22, 1, 0.36, 1),
     background 180ms ease,
@@ -239,7 +244,7 @@ input[type="number"] {
 .btn-danger:hover:not(:disabled) {
   background: #e11d48;
   color: #ffffff;
-  border-color: #e11d48;
+  border-color: #f43f5e;
 }
 
 .btn-danger:active:not(:disabled) {
@@ -248,17 +253,17 @@ input[type="number"] {
 
 .btn-danger:disabled {
   cursor: not-allowed;
-  opacity: 0.5;
+  opacity: 0.48;
 }
 
-/* Custom Range Slider (Violet-Orchid Gradient) */
+/* Custom Range Slider */
 .desk-slider {
   -webkit-appearance: none;
   appearance: none;
   width: 100%;
   height: 6px;
   border-radius: 9999px;
-  background: linear-gradient(90deg, rgba(124, 58, 237, 0.22), rgba(236, 72, 153, 0.28));
+  background: linear-gradient(90deg, rgba(167, 139, 250, 0.55), rgba(244, 114, 182, 0.6));
   outline: none;
 }
 
@@ -268,11 +273,11 @@ input[type="number"] {
   width: 20px;
   height: 20px;
   border-radius: 9999px;
-  background: linear-gradient(180deg, #9333ea 0%, #7c3aed 100%);
-  border: 2.5px solid #ffffff;
+  background: linear-gradient(180deg, #d8b4fe 0%, #8b5cf6 100%);
+  border: 2.5px solid #231d3e;
   box-shadow:
-    0 0 0 2px rgba(124, 58, 237, 0.28),
-    0 6px 16px rgba(124, 58, 237, 0.38);
+    0 0 0 2px rgba(216, 180, 254, 0.6),
+    0 6px 18px rgba(124, 58, 237, 0.58);
   cursor: pointer;
   transition: transform 140ms ease;
 }
@@ -285,11 +290,11 @@ input[type="number"] {
   width: 20px;
   height: 20px;
   border-radius: 9999px;
-  background: linear-gradient(180deg, #9333ea 0%, #7c3aed 100%);
-  border: 2.5px solid #ffffff;
+  background: linear-gradient(180deg, #d8b4fe 0%, #8b5cf6 100%);
+  border: 2.5px solid #231d3e;
   box-shadow:
-    0 0 0 2px rgba(124, 58, 237, 0.28),
-    0 6px 16px rgba(124, 58, 237, 0.38);
+    0 0 0 2px rgba(216, 180, 254, 0.6),
+    0 6px 18px rgba(124, 58, 237, 0.58);
   cursor: pointer;
 }
 
@@ -297,10 +302,10 @@ input[type="number"] {
 @keyframes pulse-violet {
   0%,
   100% {
-    box-shadow: 0 0 0 0 rgba(124, 58, 237, 0.45);
+    box-shadow: 0 0 0 0 rgba(196, 181, 253, 0.65);
   }
   50% {
-    box-shadow: 0 0 0 5px rgba(124, 58, 237, 0);
+    box-shadow: 0 0 0 5px rgba(196, 181, 253, 0);
   }
 }
 
@@ -308,14 +313,14 @@ input[type="number"] {
   animation: pulse-violet 2.4s cubic-bezier(0.4, 0, 0.6, 1) infinite;
 }
 
-/* Luminous Violet-Periwinkle-Pink Halo Behind Floating Dark Hero Swap Card */
+/* Brighter Luminous Violet-Periwinkle-Orchid Halo Behind Floating OTC Swap Card */
 .hero-stage-aura {
   background:
-    radial-gradient(52% 58% at 50% 48%, rgba(124, 58, 237, 0.34) 0%, rgba(99, 102, 241, 0.18) 38%, rgba(236, 72, 153, 0.12) 64%, transparent 82%);
-  filter: blur(28px);
+    radial-gradient(58% 62% at 50% 48%, rgba(167, 139, 250, 0.48) 0%, rgba(129, 140, 248, 0.3) 38%, rgba(232, 121, 249, 0.22) 64%, transparent 82%);
+  filter: blur(38px);
 }
 
-/* Electric Cobalt -> Indigo -> Violet Primary Pill CTA for Dark-Glass Swap Card */
+/* Electric Cobalt -> Indigo -> Violet Primary Pill CTA */
 .btn-swap-primary {
   position: relative;
   overflow: hidden;
@@ -328,11 +333,11 @@ input[type="number"] {
   color: #ffffff;
   font-weight: 700;
   letter-spacing: -0.015em;
-  border: 1px solid rgba(196, 181, 253, 0.38);
+  border: 1px solid rgba(216, 180, 254, 0.48);
   box-shadow:
-    inset 0 1px 0 rgba(255, 255, 255, 0.36),
-    inset 0 -1px 0 rgba(0, 0, 0, 0.25),
-    0 14px 32px -10px rgba(79, 70, 229, 0.65);
+    inset 0 1px 0 rgba(255, 255, 255, 0.38),
+    inset 0 -1px 0 rgba(0, 0, 0, 0.22),
+    0 14px 32px -10px rgba(79, 70, 229, 0.72);
   transition:
     transform 160ms cubic-bezier(0.22, 1, 0.36, 1),
     box-shadow 240ms cubic-bezier(0.22, 1, 0.36, 1),
@@ -347,7 +352,7 @@ input[type="number"] {
   background: linear-gradient(
     115deg,
     transparent 20%,
-    rgba(255, 255, 255, 0.32) 50%,
+    rgba(255, 255, 255, 0.34) 50%,
     transparent 80%
   );
   transform: translateX(-135%);
@@ -355,11 +360,11 @@ input[type="number"] {
 }
 
 .btn-swap-primary:hover:not(:disabled) {
-  filter: brightness(1.07);
+  filter: brightness(1.08);
   box-shadow:
-    inset 0 1px 0 rgba(255, 255, 255, 0.45),
-    0 18px 42px -10px rgba(79, 70, 229, 0.78),
-    0 0 34px -4px rgba(124, 58, 237, 0.56);
+    inset 0 1px 0 rgba(255, 255, 255, 0.48),
+    0 18px 42px -10px rgba(79, 70, 229, 0.82),
+    0 0 38px -4px rgba(139, 92, 246, 0.65);
 }
 
 .btn-swap-primary:hover:not(:disabled)::after {
@@ -372,9 +377,9 @@ input[type="number"] {
 
 .btn-swap-primary:disabled {
   cursor: not-allowed;
-  background: rgba(255, 255, 255, 0.08);
-  color: rgba(255, 255, 255, 0.42);
-  border-color: rgba(255, 255, 255, 0.08);
+  background: rgba(255, 255, 255, 0.11);
+  color: rgba(255, 255, 255, 0.48);
+  border-color: rgba(255, 255, 255, 0.12);
   box-shadow: none;
 }
 

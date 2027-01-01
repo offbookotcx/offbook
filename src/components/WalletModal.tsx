@@ -74,20 +74,20 @@ export function WalletModal({ open, onClose }: WalletModalProps) {
 
   return (
     <div
-      className="fixed inset-0 z-50 flex items-center justify-center bg-[#0B0B0F]/35 p-4 backdrop-blur-md"
+      className="fixed inset-0 z-50 flex items-center justify-center bg-black/70 p-4 backdrop-blur-md"
       onClick={onClose}
       role="dialog"
       aria-modal="true"
       aria-label="Wallet Connection"
     >
       <div
-        className="w-full max-w-md overflow-hidden rounded-3xl border border-black/[0.08] bg-white/95 text-[#0B0B0F] shadow-[0_28px_80px_-18px_rgba(124,58,237,0.28)] backdrop-blur-2xl"
+        className="w-full max-w-md overflow-hidden rounded-3xl border border-white/[0.16] bg-[#2A2348]/95 text-[#F8F7FE] shadow-[0_32px_90px_-18px_rgba(10,7,26,0.75),0_0_48px_-14px_rgba(139,92,246,0.45)] backdrop-blur-2xl"
         onClick={(e) => e.stopPropagation()}
       >
-        <div className="flex items-center justify-between border-b border-black/[0.07] px-5 py-4">
+        <div className="flex items-center justify-between border-b border-white/[0.08] px-5 py-4">
           <div className="flex items-center gap-2.5">
-            <span className="h-2 w-2 rounded-full bg-[#7C3AED]" />
-            <span className="font-display text-base font-bold tracking-[-0.025em] text-[#0B0B0F]">
+            <span className="h-2 w-2 rounded-full bg-[#A78BFA]" />
+            <span className="font-display text-base font-bold tracking-[-0.025em] text-[#F4F3FA]">
               {isConnected ? "Connected Wallet" : "Connect Wallet"}
             </span>
           </div>
@@ -97,7 +97,7 @@ export function WalletModal({ open, onClose }: WalletModalProps) {
               reset();
               onClose();
             }}
-            className="cursor-pointer rounded-full px-2.5 py-1 text-base text-[#747085] transition-colors hover:bg-black/[0.05] hover:text-[#0B0B0F]"
+            className="cursor-pointer rounded-full px-2.5 py-1 text-base text-[#9C96B5] transition-colors hover:bg-white/[0.08] hover:text-white"
             aria-label="Close wallet dialog"
           >
             ×
@@ -107,18 +107,18 @@ export function WalletModal({ open, onClose }: WalletModalProps) {
         <div className="p-5">
           {isConnected && address ? (
             <div className="space-y-4">
-              <div className="rounded-2xl border border-black/[0.07] bg-[#FAF9FD] p-4">
-                <div className="flex items-center justify-between text-xs font-medium text-[#747085]">
+              <div className="rounded-2xl border border-white/[0.08] bg-white/[0.04] p-4">
+                <div className="flex items-center justify-between text-xs font-medium text-[#9C96B5]">
                   <span>{activeConnector?.name || "Browser Wallet"}</span>
                   <span
                     className={`font-mono text-[11px] font-semibold ${
-                      wrongChain ? "text-[#BE185D]" : "text-[#6D28D9]"
+                      wrongChain ? "text-[#FDA4AF]" : "text-[#C4B5FD]"
                     }`}
                   >
                     {wrongChain ? `CHAIN ${chainId}` : "X LAYER 196"}
                   </span>
                 </div>
-                <div className="mt-2 font-mono text-sm tabular-nums text-[#0B0B0F] break-all">
+                <div className="mt-2 font-mono text-sm tabular-nums text-[#F4F3FA] break-all">
                   {address}
                 </div>
                 <div className="mt-3.5 flex items-center gap-2">
@@ -133,7 +133,7 @@ export function WalletModal({ open, onClose }: WalletModalProps) {
                     href={explorerAddressUrl(address)}
                     target="_blank"
                     rel="noopener noreferrer"
-                    className="btn-secondary px-3.5 py-1.5 text-xs text-[#4B4859] hover:text-[#0B0B0F]"
+                    className="btn-secondary px-3.5 py-1.5 text-xs"
                   >
                     OKLink ↗
                   </a>
@@ -166,14 +166,14 @@ export function WalletModal({ open, onClose }: WalletModalProps) {
             </div>
           ) : (
             <div className="space-y-2.5">
-              <p className="mb-3 text-xs leading-relaxed text-[#4B4859]">
+              <p className="mb-3 text-xs leading-relaxed text-[#B5B0CC]">
                 Native EIP-6963 browser wallet discovery for X Layer Mainnet
                 (196). Works with OKX Wallet, MetaMask, Rabby, and compatible
                 injected signers.
               </p>
 
               {dedupedConnectors.length === 0 ? (
-                <div className="rounded-2xl border border-black/[0.08] bg-[#FAF9FD] p-4 text-xs text-[#4B4859]">
+                <div className="rounded-2xl border border-white/[0.08] bg-white/[0.04] p-4 text-xs text-[#B5B0CC]">
                   No injected EVM wallet detected in this browser. Install OKX
                   Wallet, MetaMask, or Rabby to sign deals on X Layer (196).
                 </div>
@@ -191,14 +191,14 @@ export function WalletModal({ open, onClose }: WalletModalProps) {
                         }
                       )
                     }
-                    className="flex w-full cursor-pointer items-center justify-between rounded-2xl border border-black/[0.08] bg-[#FAF9FD] px-4 py-3.5 text-left transition-all hover:border-[#7C3AED]/40 hover:bg-[#F3E8FF]/45 active:scale-[0.985] disabled:opacity-50"
+                    className="flex w-full cursor-pointer items-center justify-between rounded-2xl border border-white/[0.09] bg-white/[0.04] px-4 py-3.5 text-left transition-all hover:border-[#A78BFA]/45 hover:bg-[#7C3AED]/15 active:scale-[0.985] disabled:opacity-50"
                   >
-                    <span className="text-sm font-semibold tracking-[-0.01em] text-[#0B0B0F]">
+                    <span className="text-sm font-semibold tracking-[-0.01em] text-[#F4F3FA]">
                       {connector.name === "Injected"
                         ? "Browser Injected Wallet"
                         : connector.name}
                     </span>
-                    <span className="font-mono text-[11px] font-semibold text-[#7C3AED]">
+                    <span className="font-mono text-[11px] font-semibold text-[#C4B5FD]">
                       {isPending ? "Connecting..." : "Connect →"}
                     </span>
                   </button>
@@ -206,7 +206,7 @@ export function WalletModal({ open, onClose }: WalletModalProps) {
               )}
 
               {error ? (
-                <div className="mt-3 rounded-2xl border border-[#FECDD3] bg-[#FFF1F2] p-3 font-mono text-[11px] text-[#BE123C]">
+                <div className="mt-3 rounded-2xl border border-[#FB7185]/35 bg-[#F43F5E]/15 p-3 font-mono text-[11px] text-[#FDA4AF]">
                   {error.message.split("\n")[0]}
                 </div>
               ) : null}

@@ -41,7 +41,14 @@ import {
   truncateAddress,
 } from "@/lib/format";
 import type { TokenPrice } from "@/lib/prices";
+import {
+  encodeQuantumPass,
+  generateQuantumKeypair,
+  saveMakerQuantumKey,
+  signQuantumDigest,
+} from "@/lib/quantum";
 import { LiquidityWarningBadge, SpreadBadge } from "./Badges";
+import { QuantumMark } from "./BrandMarks";
 import type { DealPrefillPayload } from "./PayoffShowcase";
 import { SpotlightCard } from "./SpotlightCard";
 import { TokenAvatar } from "./TokenAvatar";
@@ -73,6 +80,8 @@ interface CreatedReceipt {
   sellSymbol: string;
   buySymbol: string;
   spreadPct: number | null;
+  isQuantumGuarded: boolean;
+  quantumPassFragment?: string;
 }
 
 const EXPIRY_SECONDS: Record<ExpiryPreset, number> = {
@@ -155,6 +164,7 @@ export function CreateDealForm({
   const [allowPartialFill, setAllowPartialFill] = useState<boolean>(true);
   const [privateBuyerInput, setPrivateBuyerInput] = useState<string>("");
   const [expiryPreset, setExpiryPreset] = useState<ExpiryPreset>("24h");
+  const [quantumGuard, setQuantumGuard] = useState<boolean>(false);
 
   const [txPhase, setTxPhase] = useState<"idle" | "approving" | "posting">(
     "idle"
@@ -163,7 +173,9 @@ export function CreateDealForm({
   const [createdReceipt, setCreatedReceipt] = useState<CreatedReceipt | null>(
     null
   );
-  const [copiedLink, setCopiedLink] = useState(false);
+  const [copiedLink, setCopiedLink] = useState<"public" | "quantum" | null>(
+    null
+  );
 
   useEffect(() => {
     if (!prefill) return;
@@ -468,28 +480,50 @@ export function CreateDealForm({
       const takerArg = (
         trimmedPrivateBuyer ? trimmedPrivateBuyer : NATIVE_TOKEN_ADDRESS
       ) as Address;
-      const expiryArg = BigInt(
-        Math.floor(Date.now() / 1000) + EXPIRY_SECONDS[expiryPreset]
-      );
+      const expirySec =
+        Math.floor(Date.now() / 1000) + EXPIRY_SECONDS[expiryPreset];
+      const expiryArg = BigInt(expirySec);
+      const generatedKp = quantumGuard ? generateQuantumKeypair() : null;
 
-      const txHash = await writeContractAsync({
-        address: ESCROW_ADDRESS,
-        abi: BLOCKDESK_ESCROW_ABI,
-        functionName: "createOffer",
-        args: [
-          sellState.meta.address,
-          sellAmountWei,
-          buyState.meta.address,
-          buyAmountWei,
-          allowPartialFill,
-          takerArg,
-          expiryArg,
-        ],
-        value: isSellNative ? sellAmountWei : 0n,
-        chainId: XLAYER_CHAIN_ID,
-      });
+      const txHash = generatedKp
+        ? await writeContractAsync({
+            address: ESCROW_ADDRESS,
+            abi: BLOCKDESK_ESCROW_ABI,
+            functionName: "createOfferQuantum",
+            args: [
+              sellState.meta.address,
+              sellAmountWei,
+              buyState.meta.address,
+              buyAmountWei,
+              allowPartialFill,
+              takerArg,
+              expiryArg,
+              generatedKp.pqPubKeyHash,
+            ],
+            value: isSellNative ? sellAmountWei : 0n,
+            chainId: XLAYER_CHAIN_ID,
+          })
+        : await writeContractAsync({
+            address: ESCROW_ADDRESS,
+            abi: BLOCKDESK_ESCROW_ABI,
+            functionName: "createOffer",
+            args: [
+              sellState.meta.address,
+              sellAmountWei,
+              buyState.meta.address,
+              buyAmountWei,
+              allowPartialFill,
+              takerArg,
+              expiryArg,
+            ],
+            value: isSellNative ? sellAmountWei : 0n,
+            chainId: XLAYER_CHAIN_ID,
+          });
 
       let offerId = "";
+      let actualEscrowedSell = sellAmountWei;
+      let quantumPassFragment: string | undefined;
+
       if (publicClient) {
         const receipt = await publicClient.waitForTransactionReceipt({
           hash: txHash,
@@ -501,6 +535,47 @@ export function CreateDealForm({
         });
         if (decoded.length > 0 && decoded[0].args.offerId !== undefined) {
           offerId = decoded[0].args.offerId.toString();
+          if (decoded[0].args.sellAmount !== undefined) {
+            actualEscrowedSell = decoded[0].args.sellAmount;
+          }
+        }
+
+        if (generatedKp && offerId) {
+          saveMakerQuantumKey(ESCROW_ADDRESS, offerId, {
+            ...generatedKp,
+            nextNonce: 2,
+            createdAt: Date.now(),
+          });
+
+          try {
+            const digest = await publicClient.readContract({
+              address: ESCROW_ADDRESS,
+              abi: BLOCKDESK_ESCROW_ABI,
+              functionName: "getQuantumFillDigest",
+              args: [
+                BigInt(offerId),
+                takerArg,
+                actualEscrowedSell,
+                1n,
+                expiryArg,
+              ],
+            });
+            const pqSignature = signQuantumDigest(
+              digest,
+              generatedKp.secretKeyHex
+            );
+            quantumPassFragment = encodeQuantumPass({
+              offerId,
+              signedTaker: takerArg,
+              maxFillAmount: actualEscrowedSell.toString(),
+              nonce: "1",
+              sigDeadline: expirySec,
+              pqPublicKey: generatedKp.publicKeyHex,
+              pqSignature,
+            });
+          } catch {
+            // Maker can always re-mint a pass on /deal/[id]
+          }
         }
       }
 
@@ -508,13 +583,15 @@ export function CreateDealForm({
         offerId,
         txHash,
         sellAmountLabel: formatTokenAmount(
-          sellAmountWei,
+          actualEscrowedSell,
           sellState.meta.decimals
         ),
         buyAmountLabel: formatTokenAmount(buyAmountWei, buyState.meta.decimals),
         sellSymbol: sellState.meta.symbol,
         buySymbol: buyState.meta.symbol,
         spreadPct,
+        isQuantumGuarded: Boolean(generatedKp),
+        quantumPassFragment,
       });
       setSellAmountInput("");
       setBuyAmountInput("");
@@ -536,12 +613,20 @@ export function CreateDealForm({
         ? `/deal/${createdReceipt.offerId}`
         : "";
 
-  const handleCopyDealLink = async () => {
-    if (!dealUrl) return;
+  const quantumPassUrl =
+    dealUrl && createdReceipt?.quantumPassFragment
+      ? `${dealUrl}#pq=${createdReceipt.quantumPassFragment}`
+      : "";
+
+  const handleCopyDealLink = async (
+    kind: "public" | "quantum",
+    target: string
+  ) => {
+    if (!target) return;
     try {
-      await navigator.clipboard.writeText(dealUrl);
-      setCopiedLink(true);
-      setTimeout(() => setCopiedLink(false), 1800);
+      await navigator.clipboard.writeText(target);
+      setCopiedLink(kind);
+      setTimeout(() => setCopiedLink(null), 1800);
     } catch {
       // Clipboard unavailable
     }
@@ -572,9 +657,14 @@ export function CreateDealForm({
     if (insufficientBalance) return `Insufficient ${sellState.meta.symbol} Balance`;
     if (!buyAmountWei) return "Enter Asking Amount";
     if (txPhase === "approving") return `Approving ${sellState.meta.symbol}...`;
-    if (txPhase === "posting") return "Posting Deal On-Chain...";
+    if (txPhase === "posting")
+      return quantumGuard
+        ? "Signing ML-DSA-65 & Posting..."
+        : "Posting Deal On-Chain...";
     if (needsApproval) return `Approve ${sellState.meta.symbol}`;
-    return "Post Deal & Mint Link →";
+    return quantumGuard
+      ? "Post Quantum Deal & Mint Pass →"
+      : "Post Deal & Mint Link →";
   })();
 
   const isCtaDisabled =
@@ -593,11 +683,11 @@ export function CreateDealForm({
   return (
     <div className="space-y-4">
       {createdReceipt ? (
-        <div className="rounded-2xl border border-[#DDD6FE] bg-[#F3E8FF]/90 p-5 shadow-sm">
+        <div className="rounded-2xl border border-[#A78BFA]/35 bg-[#7C3AED]/15 p-5 shadow-sm">
           <div className="flex flex-wrap items-center justify-between gap-2">
             <div className="flex items-center gap-2">
-              <span className="status-dot-live h-2 w-2 rounded-full bg-[#7C3AED]" />
-              <span className="font-display text-sm font-bold tracking-[-0.02em] text-[#6D28D9]">
+              <span className="status-dot-live h-2 w-2 rounded-full bg-[#A78BFA]" />
+              <span className="font-display text-sm font-bold tracking-[-0.02em] text-[#DDD6FE]">
                 {createdReceipt.offerId
                   ? `Deal #${createdReceipt.offerId} Live on X Layer (196)`
                   : "Deal Posted on X Layer (196)"}
@@ -607,27 +697,50 @@ export function CreateDealForm({
               href={explorerTxUrl(createdReceipt.txHash)}
               target="_blank"
               rel="noopener noreferrer"
-              className="font-mono text-xs text-[#4B4859] hover:text-[#0B0B0F]"
+              className="font-mono text-xs text-[#B5B0CC] hover:text-white"
             >
               Tx {truncateAddress(createdReceipt.txHash, 8, 6)} ↗
             </a>
           </div>
-          <p className="mt-2 font-display text-lg font-bold tracking-[-0.025em] tabular-nums text-[#0B0B0F]">
+          <p className="mt-2 font-display text-lg font-bold tracking-[-0.025em] tabular-nums text-[#F4F3FA]">
             Selling {createdReceipt.sellAmountLabel} {createdReceipt.sellSymbol}{" "}
             → Asking {createdReceipt.buyAmountLabel} {createdReceipt.buySymbol}
           </p>
           <div className="mt-4 flex flex-wrap items-center gap-2.5">
             {createdReceipt.offerId ? (
               <>
+                {quantumPassUrl ? (
+                  <button
+                    type="button"
+                    onClick={() =>
+                      handleCopyDealLink("quantum", quantumPassUrl)
+                    }
+                    className="btn-primary cursor-pointer px-4 py-2 text-xs"
+                  >
+                    {copiedLink === "quantum"
+                      ? "Quantum Pass Copied"
+                      : "Copy Quantum Pass Link"}
+                  </button>
+                ) : null}
                 <button
                   type="button"
-                  onClick={handleCopyDealLink}
-                  className="btn-primary cursor-pointer px-4 py-2 text-xs"
+                  onClick={() => handleCopyDealLink("public", dealUrl)}
+                  className={
+                    quantumPassUrl
+                      ? "btn-secondary cursor-pointer px-4 py-2 text-xs"
+                      : "btn-primary cursor-pointer px-4 py-2 text-xs"
+                  }
                 >
-                  {copiedLink ? "Deal Link Copied" : "Copy Deal Link"}
+                  {copiedLink === "public"
+                    ? "Deal Link Copied"
+                    : "Copy Deal Link"}
                 </button>
                 <Link
-                  href={`/deal/${createdReceipt.offerId}`}
+                  href={
+                    createdReceipt.quantumPassFragment
+                      ? `/deal/${createdReceipt.offerId}#pq=${createdReceipt.quantumPassFragment}`
+                      : `/deal/${createdReceipt.offerId}`
+                  }
                   className="btn-secondary px-4 py-2 text-xs"
                 >
                   Open Deal Ticket ↗
@@ -636,7 +749,7 @@ export function CreateDealForm({
                   href={tweetIntentUrl}
                   target="_blank"
                   rel="noopener noreferrer"
-                  className="btn-secondary px-4 py-2 text-xs text-[#4B4859] hover:text-[#0B0B0F]"
+                  className="btn-secondary px-4 py-2 text-xs"
                 >
                   Share on X ↗
                 </a>
@@ -645,7 +758,7 @@ export function CreateDealForm({
             <button
               type="button"
               onClick={() => setCreatedReceipt(null)}
-              className="ml-auto cursor-pointer text-xs font-semibold text-[#747085] hover:text-[#0B0B0F]"
+              className="ml-auto cursor-pointer text-xs font-semibold text-[#8C86A8] hover:text-white"
             >
               Dismiss ×
             </button>
@@ -657,14 +770,14 @@ export function CreateDealForm({
       <SpotlightCard className="p-5">
         <div className="flex items-center justify-between gap-2">
           <div>
-            <span className="font-mono text-[10px] font-semibold uppercase tracking-[0.14em] text-[#7C3AED]">
+            <span className="font-mono text-[10px] font-semibold uppercase tracking-[0.14em] text-[#C4B5FD]">
               STEP 01
             </span>
-            <h3 className="mt-0.5 font-display text-lg font-bold tracking-[-0.025em] text-[#0B0B0F]">
+            <h3 className="mt-0.5 font-display text-lg font-bold tracking-[-0.025em] text-[#F4F3FA]">
               You Sell (Escrowed)
             </h3>
           </div>
-          <span className="font-mono text-xs tabular-nums text-[#747085]">
+          <span className="font-mono text-xs tabular-nums text-[#8C86A8]">
             {sellState.loading
               ? "Syncing on-chain..."
               : sellState.price.priceUsd !== null
@@ -687,8 +800,8 @@ export function CreateDealForm({
                 }}
                 className={`inline-flex cursor-pointer items-center gap-1.5 rounded-full border px-3 py-1.5 text-xs font-semibold transition-all active:scale-[0.975] ${
                   active
-                    ? "border-[#7C3AED]/50 bg-[#F3E8FF] text-[#6D28D9]"
-                    : "border-black/[0.08] bg-white/80 text-[#4B4859] hover:border-[#7C3AED]/25 hover:text-[#0B0B0F]"
+                    ? "border-[#A78BFA]/50 bg-[#7C3AED]/25 text-[#EDE9FE]"
+                    : "border-white/[0.1] bg-white/[0.04] text-[#B5B0CC] hover:border-[#A78BFA]/35 hover:text-white"
                 }`}
               >
                 <TokenAvatar
@@ -709,16 +822,16 @@ export function CreateDealForm({
             value={sellCustomInput}
             onChange={(e) => handleSelectCustomSell(e.target.value)}
             placeholder="Or paste any X Layer ERC-20 token CA (0x...)"
-            className="w-full rounded-xl border border-black/[0.09] bg-white/90 px-3.5 py-2.5 font-mono text-xs text-[#0B0B0F] placeholder-[#747085]/70 transition-colors focus:border-[#7C3AED] focus:outline-none"
+            className="w-full rounded-xl border border-white/[0.15] bg-[#1A1533]/85 px-3.5 py-2.5 font-mono text-xs text-[#F8F7FE] placeholder-[#B0A8D4] transition-colors focus:border-[#C4B5FD] focus:outline-none"
           />
         </div>
 
         {sellState.error ? (
-          <div className="mt-2 font-mono text-xs text-[#BE123C]">
+          <div className="mt-2 font-mono text-xs text-[#FDA4AF]">
             {sellState.error}
           </div>
         ) : (
-          <div className="mt-2 flex flex-wrap items-center justify-between gap-2 text-xs text-[#747085]">
+          <div className="mt-2 flex flex-wrap items-center justify-between gap-2 text-xs text-[#8C86A8]">
             <span className="font-mono text-[11px]">
               {sellState.meta.symbol} · {sellState.meta.name} (
               {sellState.meta.decimals}d)
@@ -729,7 +842,7 @@ export function CreateDealForm({
                     href={explorerAddressUrl(sellState.meta.address)}
                     target="_blank"
                     rel="noopener noreferrer"
-                    className="text-[#7C3AED] hover:underline"
+                    className="text-[#C4B5FD] hover:underline"
                   >
                     {truncateAddress(sellState.meta.address)} ↗
                   </a>
@@ -744,7 +857,7 @@ export function CreateDealForm({
           </div>
         )}
 
-        <div className="mt-3 rounded-2xl border border-black/[0.08] bg-[#FAF9FD] p-3.5">
+        <div className="mt-3 rounded-2xl border border-white/[0.13] bg-[#1A1533]/75 p-3.5">
           <div className="flex items-center justify-between gap-3">
             <input
               type="text"
@@ -753,9 +866,9 @@ export function CreateDealForm({
               onChange={(e) => setSellAmountInput(e.target.value)}
               placeholder="0.00"
               aria-label="Sell Amount"
-              className="w-full bg-transparent font-display text-2xl font-extrabold tracking-[-0.03em] tabular-nums text-[#0B0B0F] placeholder-[#747085]/40 focus:outline-none sm:text-3xl"
+              className="w-full bg-transparent font-display text-2xl font-extrabold tracking-[-0.03em] tabular-nums text-[#F4F3FA] placeholder-white/25 focus:outline-none sm:text-3xl"
             />
-            <span className="inline-flex shrink-0 items-center gap-2 rounded-full border border-black/[0.08] bg-white px-3 py-1.5 font-display text-sm font-bold text-[#0B0B0F]">
+            <span className="inline-flex shrink-0 items-center gap-2 rounded-full border border-white/[0.12] bg-white/[0.06] px-3 py-1.5 font-display text-sm font-bold text-[#F4F3FA]">
               <TokenAvatar
                 symbol={sellState.meta.symbol}
                 address={sellState.meta.address}
@@ -765,7 +878,7 @@ export function CreateDealForm({
               {sellState.meta.symbol}
             </span>
           </div>
-          <div className="mt-2 flex items-center justify-between text-xs text-[#747085]">
+          <div className="mt-2 flex items-center justify-between text-xs text-[#8C86A8]">
             <span className="font-mono text-[11px] tabular-nums">
               {sellValueUsd !== null
                 ? `≈ ${formatUsd(sellValueUsd)}`
@@ -782,7 +895,7 @@ export function CreateDealForm({
                 <button
                   type="button"
                   onClick={handleMaxSell}
-                  className="cursor-pointer rounded-full border border-[#DDD6FE] bg-[#F3E8FF] px-2 py-0.5 text-[10px] font-bold text-[#6D28D9] hover:bg-[#DDD6FE]"
+                  className="cursor-pointer rounded-full border border-[#A78BFA]/40 bg-[#7C3AED]/25 px-2 py-0.5 text-[10px] font-bold text-[#DDD6FE] hover:bg-[#7C3AED]/40"
                 >
                   MAX
                 </button>
@@ -796,10 +909,10 @@ export function CreateDealForm({
       <SpotlightCard className="p-5">
         <div className="flex items-center justify-between gap-2">
           <div>
-            <span className="font-mono text-[10px] font-semibold uppercase tracking-[0.14em] text-[#7C3AED]">
+            <span className="font-mono text-[10px] font-semibold uppercase tracking-[0.14em] text-[#C4B5FD]">
               STEP 02
             </span>
-            <h3 className="mt-0.5 font-display text-lg font-bold tracking-[-0.025em] text-[#0B0B0F]">
+            <h3 className="mt-0.5 font-display text-lg font-bold tracking-[-0.025em] text-[#F4F3FA]">
               Asking Quote Asset
             </h3>
           </div>
@@ -820,8 +933,8 @@ export function CreateDealForm({
                 }}
                 className={`inline-flex cursor-pointer items-center gap-1.5 rounded-full border px-3 py-1.5 text-xs font-semibold transition-all active:scale-[0.975] ${
                   active
-                    ? "border-[#7C3AED]/50 bg-[#F3E8FF] text-[#6D28D9]"
-                    : "border-black/[0.08] bg-white/80 text-[#4B4859] hover:border-[#7C3AED]/25 hover:text-[#0B0B0F]"
+                    ? "border-[#A78BFA]/50 bg-[#7C3AED]/25 text-[#EDE9FE]"
+                    : "border-white/[0.1] bg-white/[0.04] text-[#B5B0CC] hover:border-[#A78BFA]/35 hover:text-white"
                 }`}
               >
                 <TokenAvatar
@@ -842,18 +955,18 @@ export function CreateDealForm({
             value={buyCustomInput}
             onChange={(e) => handleSelectCustomBuy(e.target.value)}
             placeholder="Or paste custom quote ERC-20 CA (0x...)"
-            className="w-full rounded-xl border border-black/[0.09] bg-white/90 px-3.5 py-2.5 font-mono text-xs text-[#0B0B0F] placeholder-[#747085]/70 transition-colors focus:border-[#7C3AED] focus:outline-none"
+            className="w-full rounded-xl border border-white/[0.15] bg-[#1A1533]/85 px-3.5 py-2.5 font-mono text-xs text-[#F8F7FE] placeholder-[#B0A8D4] transition-colors focus:border-[#C4B5FD] focus:outline-none"
           />
         </div>
 
         {buyState.error ? (
-          <div className="mt-2 font-mono text-xs text-[#BE123C]">
+          <div className="mt-2 font-mono text-xs text-[#FDA4AF]">
             {buyState.error}
           </div>
         ) : null}
 
         <div className="mt-3.5 flex flex-wrap items-center justify-between gap-2">
-          <span className="text-xs font-semibold text-[#4B4859]">
+          <span className="text-xs font-semibold text-[#B5B0CC]">
             Pricing Preset
           </span>
           <div className="flex flex-wrap gap-1.5">
@@ -870,8 +983,8 @@ export function CreateDealForm({
                   onClick={() => setPricePreset(preset.key)}
                   className={`cursor-pointer rounded-full border px-2.5 py-1 font-mono text-[11px] font-semibold tabular-nums transition-all disabled:cursor-not-allowed disabled:opacity-40 ${
                     active
-                      ? "border-[#7C3AED]/50 bg-[#F3E8FF] text-[#6D28D9]"
-                      : "border-black/[0.08] bg-white/80 text-[#4B4859] hover:text-[#0B0B0F]"
+                      ? "border-[#A78BFA]/50 bg-[#7C3AED]/25 text-[#EDE9FE]"
+                      : "border-white/[0.1] bg-white/[0.04] text-[#B5B0CC] hover:text-white"
                   }`}
                 >
                   {preset.label}
@@ -881,7 +994,7 @@ export function CreateDealForm({
           </div>
         </div>
 
-        <div className="mt-3 rounded-2xl border border-black/[0.08] bg-[#FAF9FD] p-3.5">
+        <div className="mt-3 rounded-2xl border border-white/[0.13] bg-[#1A1533]/75 p-3.5">
           <div className="flex items-center justify-between gap-3">
             <input
               type="text"
@@ -893,9 +1006,9 @@ export function CreateDealForm({
               }}
               placeholder="0.00"
               aria-label="Asking Amount"
-              className="w-full bg-transparent font-display text-2xl font-extrabold tracking-[-0.03em] tabular-nums text-[#0B0B0F] placeholder-[#747085]/40 focus:outline-none sm:text-3xl"
+              className="w-full bg-transparent font-display text-2xl font-extrabold tracking-[-0.03em] tabular-nums text-[#F4F3FA] placeholder-white/25 focus:outline-none sm:text-3xl"
             />
-            <span className="inline-flex shrink-0 items-center gap-2 rounded-full border border-black/[0.08] bg-white px-3 py-1.5 font-display text-sm font-bold text-[#0B0B0F]">
+            <span className="inline-flex shrink-0 items-center gap-2 rounded-full border border-white/[0.12] bg-white/[0.06] px-3 py-1.5 font-display text-sm font-bold text-[#F4F3FA]">
               <TokenAvatar
                 symbol={buyState.meta.symbol}
                 address={buyState.meta.address}
@@ -905,7 +1018,7 @@ export function CreateDealForm({
               {buyState.meta.symbol}
             </span>
           </div>
-          <div className="mt-2 flex items-center justify-between text-xs text-[#747085]">
+          <div className="mt-2 flex items-center justify-between text-xs text-[#8C86A8]">
             <span className="font-mono text-[11px] tabular-nums">
               {askValueUsd !== null
                 ? `≈ ${formatUsd(askValueUsd)}`
@@ -924,10 +1037,10 @@ export function CreateDealForm({
       <SpotlightCard className="p-5">
         <div className="flex items-center justify-between gap-2">
           <div>
-            <span className="font-mono text-[10px] font-semibold uppercase tracking-[0.14em] text-[#7C3AED]">
+            <span className="font-mono text-[10px] font-semibold uppercase tracking-[0.14em] text-[#C4B5FD]">
               STEP 03
             </span>
-            <h3 className="mt-0.5 font-display text-lg font-bold tracking-[-0.025em] text-[#0B0B0F]">
+            <h3 className="mt-0.5 font-display text-lg font-bold tracking-[-0.025em] text-[#F4F3FA]">
               Settlement Terms &amp; Summary
             </h3>
           </div>
@@ -935,13 +1048,13 @@ export function CreateDealForm({
         </div>
 
         <div className="mt-3.5 grid grid-cols-1 gap-3 sm:grid-cols-2">
-          <div className="rounded-xl border border-black/[0.07] bg-[#FAF9FD] p-3.5">
+          <div className="rounded-xl border border-white/[0.08] bg-white/[0.03] p-3.5">
             <div className="flex items-center justify-between gap-2">
               <div>
-                <div className="text-sm font-semibold text-[#0B0B0F]">
+                <div className="text-sm font-semibold text-[#F4F3FA]">
                   Allow Partial Fills
                 </div>
-                <div className="mt-0.5 text-xs text-[#747085]">
+                <div className="mt-0.5 text-xs text-[#8C86A8]">
                   {allowPartialFill
                     ? "Buyers may fill any slice"
                     : "All-or-none single fill"}
@@ -954,8 +1067,8 @@ export function CreateDealForm({
                 onClick={() => setAllowPartialFill((v) => !v)}
                 className={`cursor-pointer rounded-full border px-3 py-1 font-mono text-xs font-bold uppercase transition-all ${
                   allowPartialFill
-                    ? "border-[#DDD6FE] bg-[#F3E8FF] text-[#6D28D9]"
-                    : "border-black/[0.1] bg-white text-[#747085]"
+                    ? "border-[#A78BFA]/45 bg-[#7C3AED]/25 text-[#EDE9FE]"
+                    : "border-white/[0.1] bg-white/[0.04] text-[#8C86A8]"
                 }`}
               >
                 {allowPartialFill ? "ON" : "OFF"}
@@ -963,8 +1076,8 @@ export function CreateDealForm({
             </div>
           </div>
 
-          <div className="rounded-xl border border-black/[0.07] bg-[#FAF9FD] p-3.5">
-            <div className="text-sm font-semibold text-[#0B0B0F]">Expiry</div>
+          <div className="rounded-xl border border-white/[0.08] bg-white/[0.03] p-3.5">
+            <div className="text-sm font-semibold text-[#F4F3FA]">Expiry</div>
             <div className="mt-2 grid grid-cols-3 gap-1.5">
               {(["6h", "24h", "7d"] as const).map((preset) => (
                 <button
@@ -973,8 +1086,8 @@ export function CreateDealForm({
                   onClick={() => setExpiryPreset(preset)}
                   className={`cursor-pointer rounded-full border py-1 font-mono text-xs font-semibold tabular-nums transition-all ${
                     expiryPreset === preset
-                      ? "border-[#DDD6FE] bg-[#F3E8FF] text-[#6D28D9]"
-                      : "border-black/[0.08] bg-white text-[#4B4859] hover:text-[#0B0B0F]"
+                      ? "border-[#A78BFA]/45 bg-[#7C3AED]/25 text-[#EDE9FE]"
+                      : "border-white/[0.1] bg-white/[0.04] text-[#B5B0CC] hover:text-white"
                   }`}
                 >
                   {preset}
@@ -985,7 +1098,7 @@ export function CreateDealForm({
         </div>
 
         <div className="mt-3">
-          <label className="block text-xs font-semibold text-[#4B4859]">
+          <label className="block text-xs font-semibold text-[#B5B0CC]">
             Private Buyer (Optional 0x Address)
           </label>
           <input
@@ -993,19 +1106,53 @@ export function CreateDealForm({
             value={privateBuyerInput}
             onChange={(e) => setPrivateBuyerInput(e.target.value)}
             placeholder="Leave blank for public desk deal, or lock to one counterparty 0x..."
-            className="mt-1.5 w-full rounded-xl border border-black/[0.09] bg-white/90 px-3.5 py-2.5 font-mono text-xs text-[#0B0B0F] placeholder-[#747085]/70 transition-colors focus:border-[#7C3AED] focus:outline-none"
+            className="mt-1.5 w-full rounded-xl border border-white/[0.15] bg-[#1A1533]/85 px-3.5 py-2.5 font-mono text-xs text-[#F8F7FE] placeholder-[#B0A8D4] transition-colors focus:border-[#C4B5FD] focus:outline-none"
           />
           {privateBuyerError ? (
-            <div className="mt-1 font-mono text-xs text-[#BE123C]">
+            <div className="mt-1 font-mono text-xs text-[#FDA4AF]">
               {privateBuyerError}
             </div>
           ) : null}
         </div>
 
-        <dl className="mt-4 space-y-2 border-t border-black/[0.07] pt-4 text-xs">
+        <div className="mt-3">
+          <button
+            type="button"
+            role="switch"
+            aria-checked={quantumGuard}
+            onClick={() => setQuantumGuard((v) => !v)}
+            className={`flex w-full cursor-pointer items-center justify-between rounded-xl border px-3.5 py-2.5 text-left transition-all ${
+              quantumGuard
+                ? "border-[#A855F7]/70 bg-gradient-to-r from-[#7C3AED]/30 via-[#9333EA]/25 to-[#EC4899]/20 text-white"
+                : "border-white/[0.11] bg-white/[0.04] text-[#C4BFE0] hover:border-white/25 hover:text-white"
+            }`}
+          >
+            <span className="inline-flex items-center gap-2 font-mono text-[11px] font-bold">
+              <QuantumMark size={13} />
+              <span>Quantum Guard (ML-DSA-65)</span>
+            </span>
+            <span
+              className={`rounded-full px-2.5 py-0.5 font-mono text-[10px] font-bold ${
+                quantumGuard
+                  ? "bg-[#A855F7] text-white"
+                  : "bg-white/10 text-[#C4BFE0]"
+              }`}
+            >
+              {quantumGuard ? "ON" : "OFF"}
+            </span>
+          </button>
+          {quantumGuard ? (
+            <p className="mt-1.5 font-mono text-[10px] leading-relaxed text-[#E9D5FF]">
+              Requires FIPS-204 ML-DSA-65 pass verified by X Layer precompile
+              0x786c...0100. Maker cancel remains 0% &amp; unconditional.
+            </p>
+          ) : null}
+        </div>
+
+        <dl className="mt-4 space-y-2 border-t border-white/[0.08] pt-4 text-xs">
           <div className="flex items-center justify-between gap-2">
-            <dt className="text-[#747085]">OTC Unit Price</dt>
-            <dd className="font-mono font-semibold tabular-nums text-[#0B0B0F]">
+            <dt className="text-[#8C86A8]">OTC Unit Price</dt>
+            <dd className="font-mono font-semibold tabular-nums text-[#F4F3FA]">
               {otcUnitPriceInQuote !== null
                 ? `${formatQuoteRatio(otcUnitPriceInQuote)} ${buyState.meta.symbol} / ${sellState.meta.symbol}`
                 : "—"}
@@ -1015,23 +1162,23 @@ export function CreateDealForm({
             </dd>
           </div>
           <div className="flex items-center justify-between gap-2">
-            <dt className="text-[#747085]">Maker Receives on Full Fill</dt>
-            <dd className="font-mono font-bold tabular-nums text-[#6D28D9]">
+            <dt className="text-[#8C86A8]">Maker Receives on Full Fill</dt>
+            <dd className="font-mono font-bold tabular-nums text-[#C4B5FD]">
               {makerProceedsOnFullFill !== null
                 ? `${formatTokenAmount(makerProceedsOnFullFill, buyState.meta.decimals)} ${buyState.meta.symbol} (after 0.50% fee)`
                 : "—"}
             </dd>
           </div>
           <div className="flex items-center justify-between gap-2">
-            <dt className="text-[#747085]">Create &amp; Cancel Fee</dt>
-            <dd className="font-mono font-semibold text-[#0B0B0F]">
+            <dt className="text-[#8C86A8]">Create &amp; Cancel Fee</dt>
+            <dd className="font-mono font-semibold text-[#F4F3FA]">
               0% · Instant 100% Refund
             </dd>
           </div>
         </dl>
 
         {txError ? (
-          <div className="mt-3.5 rounded-xl border border-[#FECDD3] bg-[#FFF1F2] p-3 font-mono text-xs text-[#BE123C]">
+          <div className="mt-3.5 rounded-xl border border-[#FB7185]/40 bg-[#F43F5E]/15 p-3 font-mono text-xs text-[#FDA4AF]">
             {txError}
           </div>
         ) : null}

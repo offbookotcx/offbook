@@ -28,7 +28,11 @@ interface LabRunState {
   checkedAt: string;
 }
 
-export function QuantumVerifierLab() {
+export function QuantumVerifierLab({
+  embedded = false,
+}: {
+  embedded?: boolean;
+} = {}) {
   const [status, setStatus] = useState<QuantumStatusResponse | null>(null);
   const [busy, setBusy] = useState<"idle" | "verifying" | "tampering">("idle");
   const [run, setRun] = useState<LabRunState | null>(null);
@@ -85,7 +89,9 @@ export function QuantumVerifierLab() {
       });
     } catch (err) {
       setError(
-        err instanceof Error ? err.message.split("\n")[0] : "Precompile RPC call failed"
+        err instanceof Error
+          ? err.message.split("\n")[0]
+          : "Precompile RPC call failed"
       );
     } finally {
       setBusy("idle");
@@ -120,7 +126,9 @@ export function QuantumVerifierLab() {
       });
     } catch (err) {
       setError(
-        err instanceof Error ? err.message.split("\n")[0] : "Precompile RPC call failed"
+        err instanceof Error
+          ? err.message.split("\n")[0]
+          : "Precompile RPC call failed"
       );
     } finally {
       setBusy("idle");
@@ -131,21 +139,31 @@ export function QuantumVerifierLab() {
   const slhAddr = status?.slhDsa.address ?? SLH_DSA_PRECOMPILE;
 
   return (
-    <section className="mt-14 space-y-6 border-t border-black/[0.08] pt-12">
-      <div className="flex flex-col gap-4 lg:flex-row lg:items-end lg:justify-between">
-        <div className="space-y-2.5">
-          <div className="inline-flex items-center gap-2 rounded-full border border-[#DDD6FE] bg-white/85 px-3.5 py-1 font-mono text-[11px] font-bold tracking-wider text-[#6D28D9]">
+    <section
+      id="quantum-lab"
+      className={
+        embedded
+          ? "space-y-5 p-4 sm:p-5"
+          : "mt-14 space-y-6 border-t border-white/[0.1] pt-12"
+      }
+    >
+      <div className="flex flex-col gap-3 lg:flex-row lg:items-end lg:justify-between">
+        <div className="space-y-2">
+          <div className="inline-flex items-center gap-2 rounded-full border border-[#A78BFA]/35 bg-[#7C3AED]/18 px-3 py-1 font-mono text-[11px] font-bold tracking-wider text-[#DDD6FE]">
             <QuantumMark size={13} />
             HYBRID POST-QUANTUM (ECDSA + FIPS 204 ML-DSA-65)
           </div>
-          <h2 className="font-display text-3xl font-extrabold leading-[1.08] tracking-[-0.04em] text-[#0B0B0F] sm:text-4xl lg:text-[2.85rem]">
-            Verified on X Layer&apos;s Post-Quantum Precompile.
-          </h2>
-          <p className="max-w-3xl text-sm font-medium leading-relaxed text-[#4B4859] sm:text-base">
-            Outer EVM transactions remain ECDSA, while Quantum-Guarded Offbook
-            offers require an additional FIPS 204 ML-DSA-65 lattice signature
-            verified natively inside X Layer Mainnet (196) before escrowed funds
-            can settle. Test the live precompile below—no wallet required.
+          {!embedded ? (
+            <h2 className="font-display text-3xl font-extrabold leading-[1.08] tracking-[-0.04em] text-[#F6F5FC] sm:text-4xl lg:text-[2.65rem]">
+              Verified on X Layer&apos;s Post-Quantum Precompile.
+            </h2>
+          ) : null}
+          <p className="max-w-3xl text-xs font-medium leading-relaxed text-[#C4BFE0] sm:text-sm">
+            Generate a real 1,952-byte ML-DSA-65 public key and 3,309-byte
+            lattice signature in your browser and verify it live against X Layer
+            Mainnet (196) precompile{" "}
+            <span className="font-mono text-[#DDD6FE]">0x786c...0100</span>—no
+            wallet required.
           </p>
         </div>
 
@@ -154,19 +172,17 @@ export function QuantumVerifierLab() {
             href={explorerAddressUrl(mlAddr)}
             target="_blank"
             rel="noopener noreferrer"
-            className="inline-flex items-center gap-2 rounded-full border border-[#DDD6FE] bg-white/90 px-3.5 py-1.5 font-semibold text-[#0B0B0F] transition-colors hover:border-[#7C3AED]"
+            className="inline-flex items-center gap-2 rounded-full border border-[#A78BFA]/35 bg-[#7C3AED]/15 px-3.5 py-1.5 font-semibold text-[#F4F3FA] transition-colors hover:border-[#C4B5FD]"
           >
             <span
               className={`h-2 w-2 rounded-full ${
                 status?.mlDsa65.active === false
-                  ? "bg-[#E11D48]"
-                  : "bg-[#7C3AED] status-dot-live"
+                  ? "bg-[#FB7185]"
+                  : "bg-[#A78BFA] status-dot-live"
               }`}
             />
-            <span>
-              ML-DSA-65 ({truncateAddress(mlAddr, 6, 4)})
-            </span>
-            <span className="text-[#6D28D9]">
+            <span>ML-DSA-65 ({truncateAddress(mlAddr, 6, 4)})</span>
+            <span className="text-[#DDD6FE]">
               {status ? (status.mlDsa65.active ? "LIVE" : "OFFLINE") : "196"} ↗
             </span>
           </a>
@@ -175,11 +191,13 @@ export function QuantumVerifierLab() {
             href={explorerAddressUrl(slhAddr)}
             target="_blank"
             rel="noopener noreferrer"
-            className="inline-flex items-center gap-2 rounded-full border border-black/[0.09] bg-white/85 px-3.5 py-1.5 font-semibold text-[#4B4859] transition-colors hover:border-[#7C3AED] hover:text-[#0B0B0F]"
+            className="inline-flex items-center gap-2 rounded-full border border-white/[0.1] bg-white/[0.05] px-3.5 py-1.5 font-semibold text-[#B5B0CC] transition-colors hover:border-[#A78BFA]/45 hover:text-white"
           >
             <span
               className={`h-2 w-2 rounded-full ${
-                status?.slhDsa.active === false ? "bg-[#E11D48]" : "bg-[#059669]"
+                status?.slhDsa.active === false
+                  ? "bg-[#FB7185]"
+                  : "bg-[#34D399]"
               }`}
             />
             <span>SLH-DSA-128s ({truncateAddress(slhAddr, 6, 4)})</span>
@@ -191,52 +209,53 @@ export function QuantumVerifierLab() {
       </div>
 
       <div className="grid grid-cols-1 items-stretch gap-6 lg:grid-cols-12">
-        {/* Left: Frosted Porcelain Controls & Architecture Summary */}
+        {/* Left: Dark Glass Controls & Architecture Summary */}
         <SpotlightCard className="flex flex-col justify-between p-6 sm:p-7 lg:col-span-5">
           <div className="space-y-4">
-            <div className="font-mono text-[11px] font-bold uppercase tracking-[0.14em] text-[#7C3AED]">
+            <div className="font-mono text-[11px] font-bold uppercase tracking-[0.14em] text-[#C4B5FD]">
               LIVE MAINNET PRECOMPILE PROBE
             </div>
-            <h3 className="font-display text-2xl font-extrabold tracking-[-0.03em] text-[#0B0B0F]">
+            <h3 className="font-display text-2xl font-extrabold tracking-[-0.03em] text-[#F4F3FA]">
               Real ML-DSA-65 keygen, sign &amp; on-chain staticcall in one click.
             </h3>
-            <p className="text-sm leading-relaxed text-[#4B4859]">
-              Generates a real <strong className="text-[#0B0B0F]">1,952-byte</strong>{" "}
-              public key and <strong className="text-[#0B0B0F]">3,309-byte</strong>{" "}
-              FIPS 204 signature in your browser via{" "}
-              <span className="font-mono text-xs text-[#0B0B0F]">
+            <p className="text-sm leading-relaxed text-[#B5B0CC]">
+              Generates a real{" "}
+              <strong className="text-[#F4F3FA]">1,952-byte</strong> public key
+              and <strong className="text-[#F4F3FA]">3,309-byte</strong> FIPS
+              204 signature in your browser via{" "}
+              <span className="font-mono text-xs text-[#DDD6FE]">
                 @noble/post-quantum
               </span>
               , then executes{" "}
-              <span className="font-mono text-xs text-[#0B0B0F]">
+              <span className="font-mono text-xs text-[#DDD6FE]">
                 verifyMlDsa65()
               </span>{" "}
               against live X Layer Mainnet (196).
             </p>
 
-            <div className="grid grid-cols-2 gap-3 rounded-2xl border border-black/[0.07] bg-[#FAF9FD] p-4 font-mono text-xs">
+            <div className="grid grid-cols-2 gap-3 rounded-2xl border border-white/[0.08] bg-white/[0.03] p-4 font-mono text-xs">
               <div>
-                <div className="text-[10px] uppercase tracking-wider text-[#747085]">
+                <div className="text-[10px] uppercase tracking-wider text-[#8C86A8]">
                   Calldata Payload
                 </div>
-                <div className="mt-1 font-bold text-[#0B0B0F]">5,293 bytes</div>
-                <div className="text-[10px] text-[#747085]">
+                <div className="mt-1 font-bold text-[#F4F3FA]">5,293 bytes</div>
+                <div className="text-[10px] text-[#8C86A8]">
                   1952 PK + 3309 Sig + 32 B
                 </div>
               </div>
               <div>
-                <div className="text-[10px] uppercase tracking-wider text-[#747085]">
+                <div className="text-[10px] uppercase tracking-wider text-[#8C86A8]">
                   Escrow Contract
                 </div>
                 <a
                   href={explorerAddressUrl(ESCROW_ADDRESS)}
                   target="_blank"
                   rel="noopener noreferrer"
-                  className="mt-1 block font-bold text-[#6D28D9] hover:underline"
+                  className="mt-1 block font-bold text-[#C4B5FD] hover:underline"
                 >
                   {truncateAddress(ESCROW_ADDRESS)} ↗
                 </a>
-                <div className="text-[10px] text-[#747085]">
+                <div className="text-[10px] text-[#8C86A8]">
                   Maker cancel always 0%
                 </div>
               </div>
@@ -267,8 +286,8 @@ export function QuantumVerifierLab() {
           </div>
         </SpotlightCard>
 
-        {/* Right: Dark Obsidian Precompile Telemetry Terminal */}
-        <div className="flex flex-col justify-between rounded-3xl border border-white/[0.12] bg-gradient-to-b from-[#0A0E1A] via-[#0D1120] to-[#080B14] p-6 text-white shadow-[0_28px_72px_-20px_rgba(30,27,75,0.45),inset_0_1px_0_rgba(255,255,255,0.12)] sm:p-7 lg:col-span-7">
+        {/* Right: Obsidian Precompile Telemetry Terminal */}
+        <div className="flex flex-col justify-between rounded-3xl border border-white/[0.16] bg-gradient-to-b from-[#1E183A] via-[#1B1634] to-[#17122D] p-6 text-white shadow-[0_28px_72px_-20px_rgba(10,7,26,0.72),inset_0_1px_0_rgba(255,255,255,0.14)] sm:p-7 lg:col-span-7">
           <div className="flex flex-wrap items-center justify-between gap-2 border-b border-white/[0.08] pb-4 font-mono text-xs">
             <div className="flex items-center gap-2">
               <span
@@ -277,7 +296,7 @@ export function QuantumVerifierLab() {
                     ? run.verifiedOnChain
                       ? "bg-[#34D399]"
                       : "bg-[#FB7185]"
-                    : "bg-[#818CF8]"
+                    : "bg-[#A78BFA]"
                 }`}
               />
               <span className="font-bold text-white">
@@ -300,15 +319,20 @@ export function QuantumVerifierLab() {
           {!run ? (
             <div className="my-8 space-y-3 font-mono text-xs text-white/60">
               <div>
-                <span className="text-[#818CF8]">$</span> awaiting live FIPS 204
+                <span className="text-[#A78BFA]">$</span> awaiting live FIPS 204
                 ML-DSA-65 verification run...
               </div>
-              <div className="rounded-xl border border-white/[0.08] bg-white/[0.03] p-4 leading-relaxed text-white/50">
-                Click <strong className="text-white">&quot;Generate &amp; Verify ML-DSA-65 on 196&quot;</strong>{" "}
+              <div className="rounded-xl border border-white/[0.08] bg-white/[0.03] p-4 leading-relaxed text-white/55">
+                Click{" "}
+                <strong className="text-white">
+                  &quot;Generate &amp; Verify ML-DSA-65 on 196&quot;
+                </strong>{" "}
                 to generate a fresh lattice keypair in your browser, sign a
                 32-byte digest, and verify the full 5,293-byte payload directly
                 on X Layer&apos;s live mainnet precompile. Then click{" "}
-                <strong className="text-white">&quot;Tamper 1 Byte &amp; Re-Verify&quot;</strong>{" "}
+                <strong className="text-white">
+                  &quot;Tamper 1 Byte &amp; Re-Verify&quot;
+                </strong>{" "}
                 to watch the precompile reject a 1-byte bit flip.
               </div>
             </div>
@@ -327,27 +351,42 @@ export function QuantumVerifierLab() {
                     : "MAINNET RETURN: FALSE (0x0000...0000)"}
                 </span>
                 <span className="rounded-full border border-current/30 px-2.5 py-0.5 text-[10px] font-bold">
-                  {run.tampered ? "1 BYTE TAMPERED · REJECTED" : "VALID FIPS 204 SIG"}
+                  {run.tampered
+                    ? "1 BYTE TAMPERED · REJECTED"
+                    : "VALID FIPS 204 SIG"}
                 </span>
               </div>
 
-              <div className="grid grid-cols-1 gap-2.5 rounded-2xl border border-white/[0.08] bg-black/45 p-4 text-[11px] tabular-nums">
+              <div className="grid grid-cols-1 gap-2.5 rounded-2xl border border-white/[0.12] bg-[#141028]/80 p-4 text-[11px] tabular-nums">
                 <div className="flex flex-wrap items-center justify-between gap-2">
-                  <span className="text-white/45">ML-DSA-65 Public Key (1,952 B)</span>
+                  <span className="text-white/45">
+                    ML-DSA-65 Public Key (1,952 B)
+                  </span>
                   <span className="text-white/90">
-                    {run.publicKeyHex.slice(0, 22)}...{run.publicKeyHex.slice(-12)}
+                    {run.publicKeyHex.slice(0, 22)}...
+                    {run.publicKeyHex.slice(-12)}
                   </span>
                 </div>
                 <div className="flex flex-wrap items-center justify-between gap-2">
-                  <span className="text-white/45">pqPubKeyHash (keccak256)</span>
+                  <span className="text-white/45">
+                    pqPubKeyHash (keccak256)
+                  </span>
                   <span className="text-[#C7D2FE]">
-                    {run.pqPubKeyHash.slice(0, 22)}...{run.pqPubKeyHash.slice(-12)}
+                    {run.pqPubKeyHash.slice(0, 22)}...
+                    {run.pqPubKeyHash.slice(-12)}
                   </span>
                 </div>
                 <div className="flex flex-wrap items-center justify-between gap-2">
-                  <span className="text-white/45">ML-DSA-65 Signature (3,309 B)</span>
-                  <span className={run.tampered ? "text-[#FDA4AF]" : "text-white/90"}>
-                    {run.signatureHex.slice(0, 22)}...{run.signatureHex.slice(-12)}
+                  <span className="text-white/45">
+                    ML-DSA-65 Signature (3,309 B)
+                  </span>
+                  <span
+                    className={
+                      run.tampered ? "text-[#FDA4AF]" : "text-white/90"
+                    }
+                  >
+                    {run.signatureHex.slice(0, 22)}...
+                    {run.signatureHex.slice(-12)}
                   </span>
                 </div>
                 <div className="flex flex-wrap items-center justify-between gap-2">
@@ -368,7 +407,9 @@ export function QuantumVerifierLab() {
                 alt="Offbook"
                 className="h-4 w-auto object-contain opacity-90"
               />
-              <span>· ABI: verifyMlDsa65(bytes pk, bytes sig, bytes32 digest)</span>
+              <span>
+                · ABI: verifyMlDsa65(bytes pk, bytes sig, bytes32 digest)
+              </span>
             </div>
             <span>Precompile Layout: pk || sig || digest (5,293 B)</span>
           </div>

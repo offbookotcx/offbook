@@ -31,16 +31,17 @@ export function TokenAvatar({
     normalizeLogoUrl(logoURI) ??
     (address ? getBuiltinLogoURI(address) : null);
 
-  const initials = (symbol || "?")
-    .replace(/[^a-zA-Z0-9]/g, "")
-    .slice(0, 2)
-    .toUpperCase() || "?";
+  const initials =
+    (symbol || "?")
+      .replace(/[^a-zA-Z0-9]/g, "")
+      .slice(0, 2)
+      .toUpperCase() || "?";
 
   if (!resolvedSrc || failed) {
     return (
       <span
         aria-hidden="true"
-        className={`inline-flex shrink-0 items-center justify-center rounded-full bg-gradient-to-br from-[#F3E8FF] to-[#FCE7F3] font-display font-bold tracking-tight text-[#6D28D9] ring-1 ring-[#7C3AED]/20 ${SIZE_CLASSES[size]} ${className}`}
+        className={`inline-flex shrink-0 items-center justify-center rounded-full bg-gradient-to-br from-[#7C3AED]/40 to-[#EC4899]/35 font-display font-bold tracking-tight text-[#EDE9FE] ring-1 ring-[#A78BFA]/35 ${SIZE_CLASSES[size]} ${className}`}
       >
         {initials}
       </span>
@@ -55,7 +56,7 @@ export function TokenAvatar({
       loading="lazy"
       decoding="async"
       onError={() => setFailed(true)}
-      className={`shrink-0 rounded-full bg-white object-cover ring-1 ring-black/10 ${SIZE_CLASSES[size]} ${className}`}
+      className={`shrink-0 rounded-full bg-[#151225] object-cover ring-1 ring-white/15 ${SIZE_CLASSES[size]} ${className}`}
     />
   );
 }

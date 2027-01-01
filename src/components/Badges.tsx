@@ -6,7 +6,7 @@ export function QuantumBadge({ compact = false }: { compact?: boolean }) {
   return (
     <span
       title="Hybrid Post-Quantum Settlement Guard (ECDSA + FIPS 204 ML-DSA-65 verified by X Layer precompile 0x786c...0100)"
-      className={`inline-flex items-center gap-1 rounded-full border border-[#7C3AED]/40 bg-gradient-to-r from-[#7C3AED]/15 via-[#A855F7]/15 to-[#EC4899]/15 font-mono font-bold tracking-wider text-[#6D28D9] ${
+      className={`inline-flex items-center gap-1 rounded-full border border-[#A855F7]/45 bg-gradient-to-r from-[#7C3AED]/25 via-[#9333EA]/25 to-[#EC4899]/20 font-mono font-bold tracking-wider text-[#E9D5FF] ${
         compact ? "px-2 py-0.5 text-[10px]" : "px-2.5 py-1 text-[11px]"
       }`}
     >
@@ -28,7 +28,7 @@ export function SpreadBadge({
   if (spreadPct === null || !Number.isFinite(spreadPct)) {
     return (
       <span
-        className={`inline-flex items-center rounded-full border border-black/[0.08] bg-[#F4F3F8] font-mono tabular-nums tracking-wider text-[#747085] ${
+        className={`inline-flex items-center rounded-full border border-white/[0.1] bg-white/[0.05] font-mono tabular-nums tracking-wider text-[#9C96B5] ${
           compact ? "px-2 py-0.5 text-[10px]" : "px-2.5 py-1 text-[11px]"
         }`}
       >
@@ -44,8 +44,8 @@ export function SpreadBadge({
         compact ? "px-2 py-0.5 text-[10px]" : "px-2.5 py-1 text-[11px]"
       } ${
         isDiscount
-          ? "border-[#DDD6FE] bg-[#F3E8FF] text-[#6D28D9]"
-          : "border-[#FBCFE8] bg-[#FCE7F3] text-[#BE185D]"
+          ? "border-[#A78BFA]/35 bg-[#7C3AED]/20 text-[#DDD6FE]"
+          : "border-[#F472B6]/35 bg-[#EC4899]/18 text-[#FBCFE8]"
       }`}
     >
       {label}
@@ -60,27 +60,27 @@ export function StatusBadge({ status }: { status: OfferStatus }) {
   > = {
     OPEN: {
       label: "OPEN",
-      dot: "bg-[#7C3AED] status-dot-live",
-      text: "text-[#6D28D9]",
-      border: "border-[#DDD6FE] bg-[#F3E8FF]",
+      dot: "bg-[#A78BFA] status-dot-live",
+      text: "text-[#DDD6FE]",
+      border: "border-[#A78BFA]/35 bg-[#7C3AED]/20",
     },
     FILLED: {
       label: "SETTLED",
-      dot: "bg-[#059669]",
-      text: "text-[#047857]",
-      border: "border-[#A7F3D0] bg-[#ECFDF5]",
+      dot: "bg-[#34D399]",
+      text: "text-[#6EE7B7]",
+      border: "border-[#34D399]/35 bg-[#10B981]/15",
     },
     CANCELLED: {
       label: "CANCELLED",
-      dot: "bg-[#E11D48]",
-      text: "text-[#BE123C]",
-      border: "border-[#FECDD3] bg-[#FFF1F2]",
+      dot: "bg-[#FB7185]",
+      text: "text-[#FDA4AF]",
+      border: "border-[#FB7185]/35 bg-[#F43F5E]/15",
     },
     EXPIRED: {
       label: "EXPIRED",
-      dot: "bg-[#E11D48]",
-      text: "text-[#BE123C]",
-      border: "border-[#FECDD3] bg-[#FFF1F2]",
+      dot: "bg-[#FB7185]",
+      text: "text-[#FDA4AF]",
+      border: "border-[#FB7185]/35 bg-[#F43F5E]/15",
     },
   };
 
@@ -104,7 +104,7 @@ export function LiquidityWarningBadge({
   return (
     <span
       title={`Deal size is ${sizeVsLiquidityPct.toFixed(1)}% of live DEX liquidity`}
-      className="inline-flex items-center rounded-full border border-[#FBCFE8] bg-[#FCE7F3] px-2 py-0.5 font-mono text-[10px] font-semibold tracking-wider text-[#BE185D]"
+      className="inline-flex items-center rounded-full border border-[#F472B6]/40 bg-[#EC4899]/18 px-2 py-0.5 font-mono text-[10px] font-semibold tracking-wider text-[#FBCFE8]"
     >
       SIZE &gt; 10% DEX LIQ
     </span>
