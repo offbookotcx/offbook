@@ -1,7 +1,6 @@
 "use client";
 
 import {
-  useCallback,
   useEffect,
   useMemo,
   useRef,
@@ -67,6 +66,7 @@ export function LiveTokenChart({
 }: LiveTokenChartProps) {
   const canvasRef = useRef<HTMLCanvasElement>(null);
   const wrapRef = useRef<HTMLDivElement>(null);
+  const requestIdRef = useRef<number>(0);
 
   const [range, setRange] = useState<ChartRange>("24H");
   const [data, setData] = useState<ChartApiResponse | null>(null);
@@ -74,28 +74,36 @@ export function LiveTokenChart({
   const [hoverIdx, setHoverIdx] = useState<number | null>(null);
   const [canvasWidth, setCanvasWidth] = useState<number>(520);
 
-  const fetchChart = useCallback(async (addr: string, r: ChartRange) => {
+  useEffect(() => {
+    const controller = new AbortController();
+    const reqId = ++requestIdRef.current;
+
     setLoading(true);
     setHoverIdx(null);
-    try {
-      const res = await fetch(
-        `/api/chart?token=${encodeURIComponent(addr)}&range=${r}`,
-        { cache: "no-store" }
-      );
-      if (res.ok) {
-        const json = (await res.json()) as ChartApiResponse;
-        setData(json);
-      }
-    } catch {
-      // Preserve last valid chart or empty state
-    } finally {
-      setLoading(false);
-    }
-  }, []);
 
-  useEffect(() => {
-    void fetchChart(tokenAddress, range);
-  }, [tokenAddress, range, fetchChart]);
+    void (async () => {
+      try {
+        const res = await fetch(
+          `/api/chart?token=${encodeURIComponent(tokenAddress)}&range=${range}`,
+          { cache: "no-store", signal: controller.signal }
+        );
+        if (!res.ok) return;
+        const json = (await res.json()) as ChartApiResponse;
+        if (controller.signal.aborted || reqId !== requestIdRef.current) return;
+        setData(json);
+      } catch {
+        // Ignore aborted requests and preserve last valid chart state on transient network errors
+      } finally {
+        if (!controller.signal.aborted && reqId === requestIdRef.current) {
+          setLoading(false);
+        }
+      }
+    })();
+
+    return () => {
+      controller.abort();
+    };
+  }, [tokenAddress, range]);
 
   useEffect(() => {
     const wrap = wrapRef.current;
@@ -513,7 +521,7 @@ export function LiveTokenChart({
         ) : points.length < 2 ? (
           <div className="flex h-full flex-col items-center justify-center px-6 text-center">
             <span className="rounded-full border border-white/[0.1] bg-white/[0.05] px-3 py-1 font-mono text-[10px] font-semibold uppercase tracking-wider text-[#9C96B5]">
-              UNINDEXED ON DEFILLAMA CHART
+              CHART HISTORY UNAVAILABLE
             </span>
             <p className="mt-2.5 text-xs font-medium text-[#B5B0CC]">
               No historical chart candles exist for this token yet.
@@ -542,8 +550,10 @@ export function LiveTokenChart({
         <span>
           Source:{" "}
           {data?.source === "defillama"
-            ? "DefiLlama History + DexPaprika Spot"
-            : "DexPaprika Live Spot"}
+            ? "DeFiLlama"
+            : data?.source === "geckoterminal"
+              ? "GeckoTerminal X Layer DEX"
+              : "DexPaprika Live Spot"}
         </span>
         <span>Hover chart to inspect historical price vs. fixed OTC ask</span>
       </div>
